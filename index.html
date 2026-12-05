@@ -113,9 +113,21 @@
       .example-row .ex-q { font-weight: 700; font-size: .95rem; margin-bottom: 4px; }
       .example-row .ex-note { font-size: .82rem; color: var(--ink-sub); }
 
-      .splitbar { display: flex; height: 26px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); font-size: .78rem; font-weight: 700; }
+      .splitbar { display: flex; height: 26px; max-width: 100%; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); font-size: .78rem; font-weight: 700; }
       .splitbar .seg-yes { background: var(--accent-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; }
       .splitbar .seg-no { background: var(--no-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+      .splitbar .seg-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+      /* counts row under the bar: only shown on narrow screens, where the
+         in-bar labels are hidden so neither side is ever clipped */
+      .split-counts { display: none; }
+      @media (max-width: 560px) {
+        .splitbar { height: 20px; }
+        .splitbar .seg-label { display: none; }
+        .split-counts { display: flex; justify-content: space-between; gap: 10px; font-size: .85rem; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; }
+        .split-counts > span { min-width: 0; }
+        .split-counts > span:last-child { text-align: right; }
+        .split-legend > span { min-width: 0; }
+      }
 
       .rules { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
       .rules h2 { font-size: .95rem; margin: 0 0 6px; }
@@ -523,17 +535,20 @@
           <div class="example">
             <div class="example-row">
               <div class="ex-q">質問の例①「その数字は 500 以上ですか？」（範囲）</div>
-              <div class="splitbar"><div class="seg-yes" style="width:50%">はい 500個</div><div class="seg-no" style="width:50%">いいえ 500個</div></div>
+              <div class="splitbar"><div class="seg-yes" style="width:50%"><span class="seg-label">はい 500個</span></div><div class="seg-no" style="width:50%"><span class="seg-label">いいえ 500個</span></div></div>
+              <div class="split-counts"><span>はい 500個</span><span>いいえ 500個</span></div>
               <div class="ex-note">→ どちらの答えでも候補は半分になる、堅実な質問</div>
             </div>
             <div class="example-row">
               <div class="ex-q">質問の例②「その数字は3で割り切れますか？」（割り算）</div>
-              <div class="splitbar"><div class="seg-yes" style="width:33.3%">はい 333個</div><div class="seg-no" style="width:66.7%">いいえ 667個</div></div>
+              <div class="splitbar"><div class="seg-yes" style="width:33.3%"><span class="seg-label">はい 333個</span></div><div class="seg-no" style="width:66.7%"><span class="seg-label">いいえ 667個</span></div></div>
+              <div class="split-counts"><span>はい 333個</span><span>いいえ 667個</span></div>
               <div class="ex-note">→ 「はい」なら一気に約1/3まで減る代わり、「いいえ」だと2/3が残る。質問ごとに絞り幅が違うので、どれを選ぶかが腕の見せどころ</div>
             </div>
             <div class="example-row">
               <div class="ex-q">質問の例③「その数字の各位の和は 8 ですか？」（各位の和・終盤向け）</div>
-              <div class="splitbar"><div class="seg-yes" style="width:12%">はい 45個</div><div class="seg-no" style="width:88%">いいえ 955個</div></div>
+              <div class="splitbar"><div class="seg-yes" style="width:12%"><span class="seg-label">はい 45個</span></div><div class="seg-no" style="width:88%"><span class="seg-label">いいえ 955個</span></div></div>
+              <div class="split-counts"><span>はい 45個</span><span>いいえ 955個</span></div>
               <div class="ex-note">→ 終盤に出てくる攻めた質問の例。「はい」なら45個まで一気に絞れる代わり、外すとほぼ減らない</div>
             </div>
           </div>
@@ -681,9 +696,10 @@
             <p class="bp-q" id="t-preview-q">…</p>
             <p class="split-caption">いまの候補で計算した絞り込み</p>
             <div class="splitbar">
-              <div class="seg-yes" id="t-seg-yes">はい</div>
-              <div class="seg-no" id="t-seg-no">いいえ</div>
+              <div class="seg-yes" id="t-seg-yes"><span class="seg-label" id="t-seg-yes-label">はい</span></div>
+              <div class="seg-no" id="t-seg-no"><span class="seg-label" id="t-seg-no-label">いいえ</span></div>
             </div>
+            <div class="split-counts"><span id="t-count-yes"></span><span id="t-count-no"></span></div>
             <div class="split-legend"><span id="t-legend-yes"></span><span id="t-legend-no"></span></div>
             <p class="bp-warn hidden" id="t-warn"></p>
           </div>
@@ -1654,9 +1670,10 @@
           var np = Math.round(q.noCount / total * 1000) / 10;
           return '<p class="split-caption">この質問の絞り込み（答える前の候補で計算）</p>' +
             '<span class="splitbar" style="display:flex">' +
-            '<span class="seg-yes" style="width:' + Math.max(8, yp) + '%">はい → ' + q.yesCount + '個</span>' +
-            '<span class="seg-no" style="width:' + Math.max(8, np) + '%">いいえ → ' + q.noCount + '個</span>' +
+            '<span class="seg-yes" style="width:' + Math.max(8, yp) + '%"><span class="seg-label">はい → ' + q.yesCount + '個</span></span>' +
+            '<span class="seg-no" style="width:' + Math.max(8, np) + '%"><span class="seg-label">いいえ → ' + q.noCount + '個</span></span>' +
             '</span>' +
+            '<span class="split-counts"><span>はい → ' + q.yesCount + '個</span><span>いいえ → ' + q.noCount + '個</span></span>' +
             '<span class="split-legend" style="display:flex"><span>「はい」なら ' + yp + '% に減少</span><span>「いいえ」なら ' + np + '% が残る</span></span>';
         }
 
@@ -1853,8 +1870,10 @@
           var np = Math.round(q.noCount / total * 1000) / 10;
           $("t-seg-yes").style.width = Math.max(8, yp) + "%";
           $("t-seg-no").style.width = Math.max(8, np) + "%";
-          $("t-seg-yes").textContent = "はい → " + q.yesCount + "個";
-          $("t-seg-no").textContent = "いいえ → " + q.noCount + "個";
+          $("t-seg-yes-label").textContent = "はい → " + q.yesCount + "個";
+          $("t-seg-no-label").textContent = "いいえ → " + q.noCount + "個";
+          $("t-count-yes").textContent = "はい → " + q.yesCount + "個";
+          $("t-count-no").textContent = "いいえ → " + q.noCount + "個";
           $("t-legend-yes").textContent = "「はい」なら " + yp + "% に減少";
           $("t-legend-no").textContent = "「いいえ」なら " + np + "% が残る";
           if (q.yesCount === 0 || q.noCount === 0) {
