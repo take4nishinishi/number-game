@@ -367,6 +367,15 @@
 
       .hidden { display: none !important; }
       footer { text-align: center; color: var(--ink-sub); font-size: .75rem; margin-top: 10px; }
+
+      /* ---------- admin entry (GitHub panel is owner-only by default) ---------- */
+      .admin-entry { text-align: right; margin: -4px 0 12px; }
+      .admin-link {
+        background: none; border: none; color: var(--ink-sub);
+        font: inherit; font-size: .78rem; text-decoration: underline;
+        text-underline-offset: 3px; cursor: pointer; padding: 4px 6px; min-height: 2rem;
+      }
+      .admin-link:hover, .admin-link:focus-visible { color: var(--accent); }
     </style>
   </head>
   <body>
@@ -406,7 +415,11 @@
           <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
         </div>
 
-        <div class="panel gh-panel" id="gh-panel">
+        <div class="admin-entry" id="gh-admin-entry">
+          <button class="admin-link" id="btn-admin-open" type="button" aria-expanded="false" aria-controls="gh-panel">管理者設定</button>
+        </div>
+
+        <div class="panel gh-panel hidden" id="gh-panel">
           <h2>GitHub連携 ― スコアの恒久保存</h2>
           <div class="gh-status"><span class="gh-dot" id="gh-dot"></span><span id="gh-status-text">未接続（このセッション限りの記録です）</span></div>
           <div id="gh-setup">
@@ -642,7 +655,7 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.5 ― 疑似IQ（エンタメ指標）対応 ・ 表示整理版</footer>
+      <footer>数字当てバトル v2.6 ― 疑似IQ（エンタメ指標）対応 ・ 表示整理版</footer>
     </main>
 
     <script>
@@ -696,6 +709,21 @@
         var GH_API = "https://api.github.com/repos/take4nishinishi/number-game-scores/contents/scores.json";
         var GH_TOKEN_KEY = "suuji-ate-gh-token";
         var gh = { token: "", sha: null, status: "idle", lastError: "", lastSavedAt: "", saving: false };
+        var ghAdminOpen = false;
+        function updateGhVisibility() {
+          var panel = document.getElementById("gh-panel");
+          var entry = document.getElementById("gh-admin-entry");
+          if (!panel || !entry) return;
+          var hasToken = !!gh.token;
+          var showPanel = hasToken || ghAdminOpen;
+          panel.classList.toggle("hidden", !showPanel);
+          entry.classList.toggle("hidden", hasToken);
+          var btn = document.getElementById("btn-admin-open");
+          if (btn) {
+            btn.textContent = ghAdminOpen && !hasToken ? "管理者設定を閉じる" : "管理者設定";
+            btn.setAttribute("aria-expanded", showPanel ? "true" : "false");
+          }
+        }
 
         function b64encode(str) {
           var bytes = new TextEncoder().encode(str);
@@ -865,6 +893,7 @@
           var saved = $("gh-saved-line");
           if (saved) saved.textContent = "最終保存：" + (gh.lastSavedAt ? formatDateTime(gh.lastSavedAt) : "―") + " ／ 保存先： take4nishinishi/number-game-scores の scores.json";
           updateSyncNote();
+          updateGhVisibility();
         }
         function updateSyncNote() {
           var el = $("sync-note");
@@ -908,6 +937,9 @@
           gh.sha = null;
           gh.status = "idle";
           gh.lastError = "";
+          // Keep the panel open for this session so the owner can reconnect
+          // right away; on the next visit (no saved token) it starts hidden.
+          ghAdminOpen = true;
           renderGhStatus();
         }
         /* ---------- manual sync: works even where direct API access is blocked ---------- */
@@ -1783,6 +1815,10 @@
         $("t-target").addEventListener("change", updateTrumpPreview);
         $("t-cond").addEventListener("change", updateTrumpPreview);
         $("t-num").addEventListener("input", updateTrumpPreview);
+        $("btn-admin-open").addEventListener("click", function () {
+          ghAdminOpen = !ghAdminOpen;
+          updateGhVisibility();
+        });
         $("btn-gh-connect").addEventListener("click", ghConnect);
         $("gh-token").addEventListener("keydown", function (ev) {
           if (ev.key === "Enter") ghConnect();
