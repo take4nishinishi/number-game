@@ -345,6 +345,26 @@
       }
       .gh-manual textarea:focus { border-color: var(--accent); outline: none; }
 
+      /* ---------- pseudo IQ ---------- */
+      .iq-hero { text-align: center; padding: 4px 0 2px; }
+      .iq-hero .iq-label { font-size: .8rem; font-weight: 800; color: var(--ink-sub); letter-spacing: .05em; }
+      .iq-hero .iq-num { font-family: "Zen Old Mincho", serif; font-weight: 900; font-size: 3.4rem; line-height: 1.15; color: var(--accent); font-variant-numeric: tabular-nums; }
+      .iq-hero .iq-num small { font-size: 1.25rem; color: var(--ink-sub); font-family: "M PLUS Rounded 1c", sans-serif; font-weight: 800; }
+      .iq-hero .iq-meta { font-size: .85rem; color: var(--ink-sub); margin: 2px 0 0; }
+      .iq-disclaimer { font-size: .75rem; color: var(--ink-sub); margin: 8px 0 0; text-align: center; }
+      .verdict .iq-hero .iq-num { font-size: 3rem; }
+
+      /* ---------- collapsible details ---------- */
+      details.panel > summary, details.gh-manual > summary, details.rank-details > summary, .score-details > summary {
+        cursor: pointer; font-weight: 800; min-height: 2.25rem; display: flex; align-items: center; gap: 6px;
+      }
+      details.panel > summary { font-size: 1rem; }
+      details.rank-details { margin-top: 10px; }
+      details.rank-details > summary { font-size: .85rem; color: var(--ink-sub); }
+      .score-details { text-align: left; margin-top: 12px; }
+      .score-details > summary { font-size: .9rem; color: var(--ink-sub); }
+      .score-details .score-box { margin-top: 6px; }
+
       .hidden { display: none !important; }
       footer { text-align: center; color: var(--ink-sub); font-size: .75rem; margin-top: 10px; }
     </style>
@@ -355,16 +375,19 @@
       <section id="screen-start">
         <h1>数字当てバトル</h1>
         <p class="lead">
-          コンピューターが <strong>1〜1000</strong> の数字を1つ、ランダムに決めました。
-          あなたは毎ターン出る <strong>3つの質問候補</strong> から1つを選んで候補を絞り、
-          <strong>10問以内</strong> にその数字を当ててください。答え（はい / いいえ）はコンピューターが自動で返します。
-          分かったら質問の途中でも <strong>「回答」</strong> で直接宣言できます（<strong>回答権は合計3回まで</strong>）。
-          選択肢は種類が豊富で、序盤は「奇数ですか？」「500以下ですか？」のようなアバウトな質問が中心ですが、
-          ゲームが進むと「各位の和は 8 ですか？」「7 で割ると余りは 3 ですか？」のような<strong>攻めた質問</strong>が混ざってきます。
+          コンピューターが <strong>1〜1000</strong> の数字を1つ決めました。毎ターン出る <strong>3つの質問候補</strong> から1つを選んで候補を絞り、
+          <strong>10問以内</strong> に当ててください。分かったら途中でも <strong>「回答」</strong> で宣言できます（<strong>回答権は3回まで</strong>）。
+          遊び方・スコア・疑似IQの詳細は、下の折りたたみにまとめています。
         </p>
 
         <div class="panel career-panel" id="career-panel">
-          <div class="career-head">
+          <div class="iq-hero">
+            <div class="iq-label">疑似IQ（全プレイヤー分布に対する相対値 ・ 平均100）</div>
+            <div class="iq-num"><span id="iq-big">―</span><small id="iq-margin"></small></div>
+            <p class="iq-meta" id="iq-meta">まだ測定データがありません。1ゲーム遊ぶと算出が始まります</p>
+          </div>
+          <p class="iq-disclaimer">疑似IQはこのゲームの成績から算出するエンタメ指標であり、本物の知能検査とは無関係です。基準となる分布は、ランダムプレイ〜最適プレイまで技能の異なる仮想プレイヤーをシミュレーションした参照分布で代用しています（実プレイヤーの統計ではありません）。</p>
+          <div class="career-head" style="margin-top:14px;">
             <div class="rank-badge r0" id="career-badge"><span class="rb-tier">現在のランク</span><span class="rb-name" id="career-rank-name">ルーキー</span></div>
             <div class="career-main">
               <div class="c-total"><span id="career-total">0</span> <small>点（通算スコア）</small></div>
@@ -375,8 +398,12 @@
             <div class="rp-label"><span id="career-next-label">次のランク「ブロンズ」まで</span><span id="career-next-num">あと 3,000 点</span></div>
             <div class="rp-bar"><div class="rp-fill" id="career-progress-fill" style="width:0%"></div></div>
           </div>
-          <div class="rank-ladder" id="career-ladder"></div>
-          <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。下の「GitHub連携」を済ませると、通算はGitHubのリポジトリ（number-game-scores）に恒久保存され、ページを開くたびに自動で読み込まれます。未連携の間は、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
+          <details class="rank-details">
+            <summary>ランク一覧と保存について（タップで開く）</summary>
+            <div class="rank-ladder" id="career-ladder"></div>
+            <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります（ランク判定は従来どおり通算スコア基準）。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。下の「GitHub連携」を済ませると、通算スコアと疑似IQの算出データはGitHubのリポジトリ（number-game-scores）に恒久保存され、ページを開くたびに自動で読み込まれます。未連携の間は、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
+          </details>
+          <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
         </div>
 
         <div class="panel gh-panel" id="gh-panel">
@@ -404,8 +431,8 @@
               <button class="btn btn-ghost" id="btn-gh-disconnect" type="button" style="min-height:48px;">連携を解除（この端末のトークンを消す）</button>
             </div>
           </div>
-          <div class="gh-manual" id="gh-manual">
-            <h3>手動で保存・読み込み（直接つながらない場合）</h3>
+          <details class="gh-manual" id="gh-manual">
+            <summary>手動で保存・読み込み（直接つながらない場合）</summary>
             <p>このゲームを表示している環境によっては、GitHubのAPIへの直接通信がブロックされ、「Failed to fetch」と出て自動保存が使えないことがあります（トークンの問題ではありません）。その場合は、GitHubのWeb画面で scores.json を直接編集すれば、同じリポジトリに恒久保存できます。</p>
             <p><strong>保存：</strong>「現在の記録を表示」を押して内容をコピーし、<a href="https://github.com/take4nishinishi/number-game-scores" target="_blank" rel="noopener">リポジトリ</a>で scores.json を開いて、鉛筆マーク（Edit file）から全文を貼り替えてコミットしてください。</p>
             <textarea id="gh-export" readonly aria-label="現在の記録（scores.jsonの内容）" placeholder="「現在の記録を表示」を押すと、ここに scores.json の内容が出ます"></textarea>
@@ -419,10 +446,11 @@
               <button class="btn btn-ghost" id="btn-gh-import" type="button" style="min-height:48px;">取り込む</button>
             </div>
             <p class="gh-msg hidden" id="gh-manual-msg"></p>
-          </div>
+          </details>
         </div>
 
-        <div class="panel">
+        <details class="panel howto-details">
+          <summary>遊び方とルールの詳細（タップで開く）</summary>
           <ol class="howto">
             <li>コンピューターが秘密の数字を1つ決める（あなたは思い浮かべなくてOK）</li>
             <li>毎ターン、タイプの違う質問候補が<strong>3つ</strong>出るので、1つタップして選ぶ</li>
@@ -473,15 +501,24 @@
             </ol>
           </div>
 
-          <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
-        </div>
+          <div class="rules">
+            <h2>疑似IQの決まり方</h2>
+            <ol>
+              <li>1ゲームごとに<strong>効率指標</strong>（0〜1）を計算します。材料は、選んだ質問の絞り効率（情報量＝エントロピー）が、そのターンに出た3候補の中で最適な質問と比べてどれだけ良かったか、使った質問数、勝敗、残した回答権です</li>
+              <li>効率指標の平均を、ランダムプレイ〜最適プレイの仮想プレイヤー集団の参照分布（平均 0.65 ・ 標準偏差 0.13）と比べ、<strong>平均100・標準偏差15</strong>の疑似IQに換算します。平均的なプレイなら100前後、分布から上にズレるほど高く、下にズレるほど低くなります</li>
+              <li>測定戦数が少ないうちは100側に寄せて表示し（収縮）、戦数が増えるほど実力値に近づきます。±幅は測定のブレの目安で、戦数が増えると縮みます</li>
+              <li>疑似IQの算出データ（効率指標の合計と測定戦数）は、通算スコアと一緒に scores.json に保存されます</li>
+            </ol>
+            <p>疑似IQはこのゲームの成績から算出するエンタメ指標であり、本物の知能検査とは無関係です。</p>
+          </div>
+        </details>
       </section>
 
       <!-- ======== GAME ======== -->
       <section id="screen-game" class="hidden">
         <div class="game-career-bar">
           <span>ランク <span class="gcb-rank" id="game-rank-name">ルーキー</span></span>
-          <span>通算 <span id="game-career-total">0</span> 点 ・ <span id="game-career-games">0</span> 戦</span>
+          <span>通算 <span id="game-career-total">0</span> 点 ・ <span id="game-career-games">0</span> 戦 ・ 疑似IQ <span id="game-iq">―</span></span>
         </div>
         <div class="status-row">
           <div class="stat">
@@ -590,22 +627,22 @@
           <div class="cand-grid" id="cand-grid"></div>
         </div>
 
-        <div class="panel history hidden" id="history-panel">
-          <h2>質問の記録</h2>
+        <details class="panel history hidden" id="history-panel">
+          <summary>質問の記録（タップで開く）</summary>
           <ol id="history-list"></ol>
-        </div>
+        </details>
       </section>
 
       <!-- ======== RESULT ======== -->
       <section id="screen-result" class="hidden">
         <div class="panel verdict" id="verdict-panel"></div>
-        <div class="panel history">
-          <h2>質問の記録</h2>
+        <details class="panel history">
+          <summary>質問の記録（タップで開く）</summary>
           <ol id="result-history-list"></ol>
-        </div>
+        </details>
       </section>
 
-      <footer>数字当てバトル v2.4 ― GitHub連携によるスコア恒久保存対応（手動同期つき）</footer>
+      <footer>数字当てバトル v2.5 ― 疑似IQ（エンタメ指標）対応 ・ 表示整理版</footer>
     </main>
 
     <script>
@@ -628,7 +665,32 @@
           { name: "マスター", min: 60000 },
           { name: "グランドマスター", min: 90000 }
         ];
-        var career = { total: 0, games: 0, wins: 0, best: 0 };
+        var career = { total: 0, games: 0, wins: 0, best: 0, effSum: 0, effGames: 0 };
+
+        /* ---------- pseudo IQ: per-game efficiency vs a simulated reference population ----------
+           Reference population: virtual players from random play to optimal play, simulated
+           for this game's question system. Their per-game efficiency index is approximated
+           as mean 0.65 / SD 0.13. A player's running average efficiency is converted to a
+           pseudo IQ on the mean-100 / SD-15 scale, shrunk toward 100 while the number of
+           measured games is small (factor n / (n + K)), with a ± margin that narrows as
+           more games are measured. Entertainment metric only — not a real IQ test. */
+        var IQ_REF_MU = 0.65, IQ_REF_SD = 0.13, IQ_SHRINK_K = 5;
+        function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+        function entropyOf(p) {
+          if (p <= 0 || p >= 1) return 0;
+          return -(p * Math.log(p) + (1 - p) * Math.log(1 - p)) / Math.log(2);
+        }
+        function pseudoIQ() {
+          if (!career.effGames || career.effGames <= 0) return null;
+          var n = career.effGames;
+          var avg = career.effSum / n;
+          var raw = 100 + 15 * (avg - IQ_REF_MU) / IQ_REF_SD;
+          raw = Math.max(40, Math.min(170, raw));
+          var iq = Math.round(100 + (raw - 100) * (n / (n + IQ_SHRINK_K)));
+          var margin = Math.max(2, Math.round(18 / Math.sqrt(n)));
+          var stability = n < 5 ? "まだ不安定です" : (n < 15 ? "安定してきました" : "かなり安定しています");
+          return { iq: iq, margin: margin, n: n, avg: avg, stability: stability };
+        }
 
         /* ---------- GitHub sync: permanent storage in number-game-scores/scores.json ---------- */
         var GH_API = "https://api.github.com/repos/take4nishinishi/number-game-scores/contents/scores.json";
@@ -685,11 +747,16 @@
             games: career.games,
             wins: career.wins,
             bestScore: career.best,
+            effSum: Math.round(career.effSum * 1000) / 1000,
+            effGames: career.effGames,
             history: [],
             updatedAt: new Date().toISOString()
           };
         }
         // Merge remote and local records without losing progress on either side.
+        // effSum/effGames (pseudo-IQ data) are taken from whichever side has measured
+        // more games, so a sum and its game count never get mixed across records.
+        // Older scores.json files without these fields simply read as 0 (unmeasured).
         function ghMerge(remote) {
           var r = {
             total: Number(remote.totalScore) || 0,
@@ -697,14 +764,23 @@
             wins: Number(remote.wins) || 0,
             best: Number(remote.bestScore) || 0
           };
+          var rEffGames = Number(remote.effGames) || 0;
+          var rEffSum = Number(remote.effSum) || 0;
+          var mEffGames = career.effGames, mEffSum = career.effSum;
+          if (rEffGames > mEffGames || (rEffGames === mEffGames && rEffSum > mEffSum)) {
+            mEffGames = rEffGames; mEffSum = rEffSum;
+          }
           var merged = {
             total: Math.max(career.total, r.total),
             games: Math.max(career.games, r.games),
             wins: Math.max(career.wins, r.wins),
-            best: Math.max(career.best, r.best)
+            best: Math.max(career.best, r.best),
+            effSum: mEffSum,
+            effGames: mEffGames
           };
           var differs = merged.total !== r.total || merged.games !== r.games ||
-            merged.wins !== r.wins || merged.best !== r.best;
+            merged.wins !== r.wins || merged.best !== r.best ||
+            merged.effGames !== rEffGames || Math.abs(merged.effSum - rEffSum) > 1e-9;
           career = merged;
           renderCareer();
           return differs;
@@ -934,11 +1010,27 @@
             $("game-career-total").textContent = fmt(career.total);
             $("game-career-games").textContent = career.games;
           }
+          var pq = pseudoIQ();
+          var gi = $("game-iq");
+          if (gi) gi.textContent = pq ? String(pq.iq) : "―";
+          var iqEl = $("iq-big");
+          if (iqEl) {
+            if (pq) {
+              iqEl.textContent = pq.iq;
+              $("iq-margin").textContent = " ±" + pq.margin;
+              $("iq-meta").textContent = "測定 " + pq.n + " 戦 ・ " + pq.stability + "（戦数が増えるほど±幅は縮み、実力値に近づきます）";
+            } else {
+              iqEl.textContent = "―";
+              $("iq-margin").textContent = "";
+              $("iq-meta").textContent = "まだ測定データがありません。1ゲーム遊ぶと算出が始まります";
+            }
+          }
         }
 
         // Adds a finished game's score to the career total exactly once.
+        // eff (0..1) is that game's efficiency index, accumulated for the pseudo IQ.
         // Returns {beforeIdx, afterIdx} rank indices around the addition.
-        function settleCareer(earned, won) {
+        function settleCareer(earned, won, eff) {
           if (state.counted) return { beforeIdx: rankIndexFor(career.total), afterIdx: rankIndexFor(career.total) };
           state.counted = true;
           var beforeIdx = rankIndexFor(career.total);
@@ -946,14 +1038,48 @@
           career.games += 1;
           if (won) career.wins += 1;
           if (earned > career.best) career.best = earned;
+          if (typeof eff === "number" && isFinite(eff)) {
+            career.effSum += eff;
+            career.effGames += 1;
+          }
           var afterIdx = rankIndexFor(career.total);
           renderCareer();
           ghOnGameSettled();
           return { beforeIdx: beforeIdx, afterIdx: afterIdx };
         }
 
-        function careerResultHTML(earned, settled) {
+        // Per-game efficiency index (0..1): 60% question decision quality
+        // (entropy of each chosen question vs the best of the 3 offered choices;
+        // for the trump card, vs the theoretical maximum of 1 bit) + 40% outcome
+        // (win speed and saved answer rights, or narrowing progress on a loss).
+        function computeGameEff(won) {
+          var qUsed = questionCount();
+          var Q = state.qualCount > 0 ? state.qualSum / state.qualCount : 0.5;
+          var wrongGuesses = 0;
+          for (var i = 0; i < state.history.length; i++) {
+            if (state.history[i].genre === "guess" && !state.history[i].answer) wrongGuesses++;
+          }
+          var S;
+          if (won) {
+            S = Math.max(0.3, Math.min(1, 1.05 - qUsed * 0.055 - wrongGuesses * 0.05));
+          } else {
+            var prog = Math.log(1000 / Math.max(1, state.candidates.length)) / Math.log(1000);
+            S = Math.max(0, Math.min(0.45, 0.4 * prog));
+          }
+          return clamp01(0.6 * Q + 0.4 * S);
+        }
+
+        function careerResultHTML(earned, settled, eff) {
           var html = "";
+          var pq = pseudoIQ();
+          if (pq) {
+            html += '<div class="iq-hero">' +
+              '<div class="iq-label">疑似IQ（全プレイヤー分布に対する相対値 ・ 平均100）</div>' +
+              '<div class="iq-num">' + pq.iq + "<small> ±" + pq.margin + "</small></div>" +
+              '<p class="iq-meta">測定 ' + pq.n + " 戦 ・ " + pq.stability + "／今回の効率指標 " + (typeof eff === "number" ? eff.toFixed(2) : "―") + "</p>" +
+              "</div>" +
+              '<p class="iq-disclaimer">疑似IQはこのゲームの成績から算出するエンタメ指標であり、本物の知能検査とは無関係です。</p>';
+          }
           if (settled.afterIdx > settled.beforeIdx) {
             html += '<div class="rankup-box">ランクアップ！ 「' + RANKS[settled.beforeIdx].name + "」 → 「" + RANKS[settled.afterIdx].name + "」</div>";
           }
@@ -980,6 +1106,8 @@
             candidates: cands,
             history: [],      // {genre, sub, text, answer, before, after, points, trump}
             score: 0,         // narrowing points only; bonus added at the end
+            qualSum: 0,       // sum of per-question decision quality (for the efficiency index)
+            qualCount: 0,
             trumpUsed: false,
             guessesLeft: 3,
             finalMode: null,
@@ -1380,6 +1508,22 @@
         function askQuestion(q) {
           var before = state.candidates.length;
           var answer = q.fn(state.secret);
+          // Decision quality: entropy of the chosen question vs the best of the
+          // offered choices (trump card: vs the theoretical max of 1 bit).
+          var entChosen = entropyOf(countYes(state.candidates, q.fn) / before);
+          var entBest = entChosen;
+          if (q.genre === "trump") {
+            entBest = 1;
+          } else {
+            for (var ci = 0; ci < state.choices.length; ci++) {
+              var cq = state.choices[ci];
+              var cyc = typeof cq.yesCount === "number" ? cq.yesCount : countYes(state.candidates, cq.fn);
+              var ce = entropyOf(cyc / before);
+              if (ce > entBest) entBest = ce;
+            }
+          }
+          state.qualSum += entBest > 0 ? Math.min(1, entChosen / entBest) : 1;
+          state.qualCount++;
           state.candidates = state.candidates.filter(function (n) { return q.fn(n) === answer; });
           var after = state.candidates.length;
           var points = Math.round(Math.log(before / after) / Math.log(2) * 100);
@@ -1528,7 +1672,8 @@
 
         function showWin(bonus) {
           var totalScore = state.score + bonus;
-          var settled = settleCareer(totalScore, true);
+          var eff = computeGameEff(true);
+          var settled = settleCareer(totalScore, true, eff);
           show("result");
           $("result-history-list").innerHTML = historyHTML();
           var qUsed = questionCount();
@@ -1537,15 +1682,18 @@
             "<h2>正解は…</h2>" +
             '<div class="big-num">' + state.secret + "</div>" +
             "<p>コンピューターが決めた数字は <strong>" + state.secret + "</strong>。質問 " + qUsed + " 回、回答権は " + state.guessesLeft + " 回残して当てました。</p>" +
+            '<details class="score-details"><summary>スコアの内訳（タップで開く）</summary>' +
             scoreBoxHTML("正解ボーナス（500 ＋ 残り質問 " + (MAX_Q - qUsed) + " × 300 ＋ 残り回答権 " + state.guessesLeft + " × 100）", bonus, totalScore) +
-            careerResultHTML(totalScore, settled) +
+            "</details>" +
+            careerResultHTML(totalScore, settled, eff) +
             resultButtonsHTML();
           bindAgain();
           updateSyncNote();
         }
 
         function showLose() {
-          var settled = settleCareer(state.score, false);
+          var eff = computeGameEff(false);
+          var settled = settleCareer(state.score, false, eff);
           show("result");
           $("result-history-list").innerHTML = historyHTML();
           $("verdict-panel").innerHTML =
@@ -1554,8 +1702,10 @@
             "<p>回答を3回外したため、これ以上回答できず、勝てなくなりました。</p>" +
             '<div class="big-num">' + state.secret + "</div>" +
             "<p>正解は <strong>" + state.secret + "</strong> でした。絞り点はそのまま残り、通算にも加算されます。</p>" +
+            '<details class="score-details"><summary>スコアの内訳（タップで開く）</summary>' +
             scoreBoxHTML("正解ボーナス", 0, state.score) +
-            careerResultHTML(state.score, settled) +
+            "</details>" +
+            careerResultHTML(state.score, settled, eff) +
             resultButtonsHTML();
           bindAgain();
           updateSyncNote();
