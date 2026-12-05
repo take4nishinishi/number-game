@@ -326,39 +326,13 @@
       .career-result .sb-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
       .career-result .sb-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 800; }
 
-      /* ---------- GitHub sync ---------- */
-      .gh-panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
-      .gh-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; font-weight: 700; }
-      .gh-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-sub); flex: none; }
-      .gh-dot.ok { background: var(--accent); }
-      .gh-dot.err { background: var(--warn); }
-      .gh-dot.busy { background: var(--gold); }
-      .gh-setup { margin-top: 12px; background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; }
-      .gh-setup ol { margin: 0; padding-left: 1.4em; font-size: .85rem; }
-      .gh-setup li { margin-bottom: 5px; }
-      .gh-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
-      .gh-row input {
-        flex: 1; min-width: 200px; font: inherit; font-weight: 700; color: var(--ink);
-        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
-        padding: 8px 12px; min-height: 48px;
-      }
-      .gh-row input:focus { border-color: var(--accent); outline: none; }
-      .btn-gh { background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
-      .gh-msg { font-size: .85rem; margin: 10px 0 0; }
-      .gh-msg.err { color: var(--warn); font-weight: 700; }
-      .gh-links { font-size: .82rem; color: var(--ink-sub); margin-top: 10px; }
-      .gh-links a { color: var(--accent); font-weight: 700; }
+      /* ---------- online save status ---------- */
+      .status-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-sub); flex: none; }
+      .status-dot.ok { background: var(--accent); }
+      .status-dot.err { background: var(--warn); }
+      .status-dot.busy { background: var(--gold); }
       .sync-note { font-size: .85rem; font-weight: 700; margin: 10px 0 0; text-align: left; }
       .sync-note.err { color: var(--warn); }
-      .gh-manual { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
-      .gh-manual h3 { font-size: .95rem; margin: 0 0 6px; }
-      .gh-manual p { font-size: .85rem; margin: 6px 0; }
-      .gh-manual textarea {
-        width: 100%; font: inherit; font-size: .8rem; color: var(--ink);
-        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
-        padding: 8px 10px; min-height: 92px; margin-top: 6px;
-      }
-      .gh-manual textarea:focus { border-color: var(--accent); outline: none; }
 
       /* ---------- pseudo IQ ---------- */
       .iq-hero { text-align: center; padding: 4px 0 2px; }
@@ -370,7 +344,7 @@
       .verdict .iq-hero .iq-num { font-size: 3rem; }
 
       /* ---------- collapsible details ---------- */
-      details.panel > summary, details.gh-manual > summary, details.rank-details > summary, .score-details > summary {
+      details.panel > summary, details.rank-details > summary, .score-details > summary {
         cursor: pointer; font-weight: 800; min-height: 2.25rem; display: flex; align-items: center; gap: 6px;
       }
       details.panel > summary { font-size: 1rem; }
@@ -425,15 +399,6 @@
       .hidden { display: none !important; }
       footer { text-align: center; color: var(--ink-sub); font-size: .75rem; margin-top: 10px; }
 
-      /* ---------- admin entry (GitHub panel is owner-only by default) ---------- */
-      .admin-entry { text-align: right; margin: -4px 0 12px; }
-      .admin-link {
-        background: none; border: none; color: var(--ink-sub);
-        font: inherit; font-size: .78rem; text-decoration: underline;
-        text-underline-offset: 3px; cursor: pointer; padding: 4px 6px; min-height: 2rem;
-      }
-      .admin-link:hover, .admin-link:focus-visible { color: var(--accent); }
-
       /* ---------- player profile / Firebase online save ---------- */
       .profile-panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
       .profile-note { font-size: .82rem; color: var(--ink-sub); margin: 6px 0 0; }
@@ -473,7 +438,7 @@
 
         <div class="panel profile-panel" id="profile-panel">
           <h2>プレイヤープロフィール</h2>
-          <div class="fb-status"><span class="gh-dot" id="fb-dot"></span><span id="fb-status-text">オンライン保存：接続中…</span></div>
+          <div class="fb-status"><span class="status-dot" id="fb-dot"></span><span id="fb-status-text">オンライン保存：接続中…</span></div>
           <div class="profile-row">
             <input id="player-name-input" type="text" maxlength="20" autocomplete="off" placeholder="表示名" aria-label="表示名" />
             <button class="btn btn-profile" id="btn-save-name" type="button">表示名を保存</button>
@@ -502,56 +467,9 @@
           <details class="rank-details">
             <summary>ランク一覧と保存について（タップで開く）</summary>
             <div class="rank-ladder" id="career-ladder"></div>
-            <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります（ランク判定は従来どおり通算スコア基準）。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。通算スコアと疑似IQの算出データは、標準ではFirebaseに自動保存され、ページを開くたびに自動で読み込まれます（登録不要・匿名）。GitHub連携（管理者設定）はオーナー個人用のバックアップで、両方ある場合は大きい方の記録が採用されます。どちらにも接続できない環境では、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
+            <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります（ランク判定は従来どおり通算スコア基準）。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。通算スコアと疑似IQの算出データは、オンライン保存（Firebase）に自動保存され、ページを開くたびに自動で読み込まれます（登録不要・匿名）。接続できない環境では、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
           </details>
           <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
-        </div>
-
-        <div class="admin-entry" id="gh-admin-entry">
-          <button class="admin-link" id="btn-admin-open" type="button" aria-expanded="false" aria-controls="gh-panel">管理者設定</button>
-        </div>
-
-        <div class="panel gh-panel hidden" id="gh-panel">
-          <h2>GitHub連携 ― スコアの恒久保存</h2>
-          <div class="gh-status"><span class="gh-dot" id="gh-dot"></span><span id="gh-status-text">未接続（このセッション限りの記録です）</span></div>
-          <div id="gh-setup">
-            <div class="gh-setup">
-              <ol>
-                <li>GitHubで <strong>fine-grained personal access token</strong> を作ります（対象はこのリポジトリだけ、権限は Contents の読み書きだけに絞った限定トークンです）</li>
-                <li>作ったトークンを下の入力欄に貼り付けて「接続する」を押します。<strong>トークンはこの端末の中にだけ保存され、チャットや外部には送られません</strong></li>
-                <li>接続できると、通算スコアが <strong>number-game-scores</strong> リポジトリの scores.json に、ゲームが終わるたび自動で保存されるようになります</li>
-              </ol>
-              <div class="gh-row">
-                <input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHubアクセストークン" />
-                <button class="btn btn-gh" id="btn-gh-connect" type="button">接続する</button>
-              </div>
-              <p class="gh-msg err hidden" id="gh-msg"></p>
-            </div>
-            <p class="gh-links">トークン作成： <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHubのトークン作成ページ</a>（Repository access は「Only select repositories」→ <strong>number-game-scores</strong> を選択、Permissions は <strong>Contents → Read and write</strong>）<br />保存先リポジトリ： <a href="https://github.com/take4nishinishi/number-game-scores" target="_blank" rel="noopener">take4nishinishi/number-game-scores</a></p>
-          </div>
-          <div id="gh-connected" class="hidden">
-            <p class="gh-msg" id="gh-saved-line">最終保存： ―</p>
-            <div class="gh-row">
-              <button class="btn btn-ghost" id="btn-gh-sync" type="button" style="min-height:48px;">GitHubから再読み込み</button>
-              <button class="btn btn-ghost" id="btn-gh-disconnect" type="button" style="min-height:48px;">連携を解除（この端末のトークンを消す）</button>
-            </div>
-          </div>
-          <details class="gh-manual" id="gh-manual">
-            <summary>手動で保存・読み込み（直接つながらない場合）</summary>
-            <p>このゲームを表示している環境によっては、GitHubのAPIへの直接通信がブロックされ、「Failed to fetch」と出て自動保存が使えないことがあります（トークンの問題ではありません）。その場合は、GitHubのWeb画面で scores.json を直接編集すれば、同じリポジトリに恒久保存できます。</p>
-            <p><strong>保存：</strong>「現在の記録を表示」を押して内容をコピーし、<a href="https://github.com/take4nishinishi/number-game-scores" target="_blank" rel="noopener">リポジトリ</a>で scores.json を開いて、鉛筆マーク（Edit file）から全文を貼り替えてコミットしてください。</p>
-            <textarea id="gh-export" readonly aria-label="現在の記録（scores.jsonの内容）" placeholder="「現在の記録を表示」を押すと、ここに scores.json の内容が出ます"></textarea>
-            <div class="gh-row">
-              <button class="btn btn-ghost" id="btn-gh-export" type="button" style="min-height:48px;">現在の記録を表示</button>
-              <button class="btn btn-ghost" id="btn-gh-copy" type="button" style="min-height:48px;">コピーする</button>
-            </div>
-            <p><strong>読み込み：</strong>GitHub上の scores.json の内容を全文コピーして下に貼り、「取り込む」を押すと通算に反映されます（端末側とGitHub側で大きい方の記録が残るようマージします）。</p>
-            <textarea id="gh-import" aria-label="取り込む scores.json の内容" placeholder="GitHubの scores.json の内容をここに貼り付け"></textarea>
-            <div class="gh-row">
-              <button class="btn btn-ghost" id="btn-gh-import" type="button" style="min-height:48px;">取り込む</button>
-            </div>
-            <p class="gh-msg hidden" id="gh-manual-msg"></p>
-          </details>
         </div>
 
         <details class="panel howto-details">
@@ -602,7 +520,7 @@
               <li>ゲームが終わるたびに、そのゲームの<strong>最終スコアが通算スコアに加算</strong>されます（負けても絞り点は加算されます）</li>
               <li>通算スコアでランクが決まります：<strong>ルーキー → ブロンズ → シルバー → ゴールド → プラチナ → ダイヤモンド → マスター → グランドマスター</strong></li>
               <li>将来の対戦モードでは、このランク帯が近い人同士でマッチングする想定です。まずは1人プレイで通算を貯めて、ランクを上げてください</li>
-              <li>GitHub連携をすると、通算はリポジトリ「number-game-scores」に<strong>恒久保存</strong>され、次回開いたときに続きから遊べます（未連携の場合は、このページを開いている間だけの記録です）</li>
+              <li>通算はオンライン保存（Firebase）に<strong>自動で保存</strong>され、次回開いたときに続きから遊べます（接続できない環境では、このページを開いている間だけの記録です）</li>
             </ol>
           </div>
 
@@ -612,7 +530,7 @@
               <li>1ゲームごとに<strong>効率指標</strong>（0〜1）を計算します。材料は、選んだ質問の絞り効率（情報量＝エントロピー）が、そのターンに出た3候補の中で最適な質問と比べてどれだけ良かったか、使った質問数、勝敗、残した回答権です</li>
               <li>効率指標の平均を、ランダムプレイ〜最適プレイの仮想プレイヤー集団の参照分布（平均 0.65 ・ 標準偏差 0.13）と比べ、<strong>平均100・標準偏差15</strong>の疑似IQに換算します。平均的なプレイなら100前後、分布から上にズレるほど高く、下にズレるほど低くなります</li>
               <li>測定戦数が少ないうちは100側に寄せて表示し（収縮）、戦数が増えるほど実力値に近づきます。±幅は測定のブレの目安で、戦数が増えると縮みます</li>
-              <li>疑似IQの算出データ（効率指標の合計と測定戦数）は、通算スコアと一緒に scores.json に保存されます</li>
+              <li>疑似IQの算出データ（効率指標の合計と測定戦数）は、通算スコアと一緒にオンライン保存されます</li>
             </ol>
             <p>疑似IQはこのゲームの成績から算出するエンタメ指標であり、本物の知能検査とは無関係です。</p>
           </div>
@@ -755,7 +673,7 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.8 ― Step 2 第1弾：Firebase基盤＆全員オンライン保存</footer>
+      <footer>数字当てバトル v2.9</footer>
     </main>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -808,314 +726,80 @@
           return { iq: iq, margin: margin, n: n, avg: avg, stability: stability };
         }
 
-        /* ---------- GitHub sync: permanent storage in number-game-scores/scores.json ---------- */
-        var GH_API = "https://api.github.com/repos/take4nishinishi/number-game-scores/contents/scores.json";
-        var GH_TOKEN_KEY = "suuji-ate-gh-token";
-        var gh = { token: "", sha: null, status: "idle", lastError: "", lastSavedAt: "", saving: false };
-        var ghAdminOpen = false;
-        function updateGhVisibility() {
-          var panel = document.getElementById("gh-panel");
-          var entry = document.getElementById("gh-admin-entry");
-          if (!panel || !entry) return;
-          var hasToken = !!gh.token;
-          var showPanel = hasToken || ghAdminOpen;
-          panel.classList.toggle("hidden", !showPanel);
-          entry.classList.toggle("hidden", hasToken);
-          var btn = document.getElementById("btn-admin-open");
-          if (btn) {
-            btn.textContent = ghAdminOpen && !hasToken ? "管理者設定を閉じる" : "管理者設定";
-            btn.setAttribute("aria-expanded", showPanel ? "true" : "false");
-          }
-        }
-
-        function b64encode(str) {
-          var bytes = new TextEncoder().encode(str);
-          var bin = "";
-          for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-          return btoa(bin);
-        }
-        function b64decode(b64) {
+        /* ---------- silent one-time legacy migration (no UI) ----------
+           If this device still holds a legacy token from the previous save
+           system, read that store once at startup, merge its career record
+           into the current one (larger record wins, same rule as the
+           Firebase merge), and let the normal Firebase save persist the
+           merged result. Nothing about this is ever rendered: no panel,
+           no status text, no error message. Failures are swallowed so the
+           game always starts on the in-session / Firebase record. */
+        var LEGACY_API = "https://api.github.com/repos/take4nishinishi/number-game-scores/contents/scores.json";
+        var LEGACY_TOKEN_KEY = "suuji-ate-gh-token";
+        var LEGACY_MIGRATED_KEY = "suuji-ate-legacy-migrated-v1";
+        var legacyMigrationStarted = false;
+        function legacyB64Decode(b64) {
           var bin = atob(String(b64).replace(/\s/g, ""));
           var bytes = new Uint8Array(bin.length);
           for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
           return new TextDecoder().decode(bytes);
         }
-        var GH_NET_MSG = "GitHubへ通信できませんでした（Failed to fetch）。この表示環境からはGitHubのAPIへの直接通信がブロックされているためで、トークンの問題ではありません。お手数ですが、下の「手動で保存・読み込み」から、GitHubのWeb画面経由で保存してください";
-        function ghFriendlyErr(e) {
-          if (e && (e.name === "TypeError" || /failed to fetch|networkerror|load failed/i.test(String(e.message || "")))) return GH_NET_MSG;
-          return e && e.message ? e.message : "GitHubとの通信に失敗しました";
-        }
-        function ghErrText(status) {
-          if (status === 401) return "トークンが無効です（401）。トークンを作り直してください";
-          if (status === 403) return "権限が不足しています（403）。トークンの対象リポジトリと Contents 読み書き権限を確認してください";
-          if (status === 404) return "リポジトリまたは scores.json が見つかりません（404）";
-          if (status === 409 || status === 422) return "保存が競合しました。少し待ってからもう一度お試しください";
-          return "GitHubとの通信に失敗しました（" + status + "）";
-        }
-        function ghRequest(method, body) {
-          var opts = {
-            method: method,
+        function legacySilentMigrate() {
+          if (legacyMigrationStarted) return;
+          legacyMigrationStarted = true;
+          var token = "";
+          var already = "";
+          try {
+            token = localStorage.getItem(LEGACY_TOKEN_KEY) || "";
+            already = localStorage.getItem(LEGACY_MIGRATED_KEY) || "";
+          } catch (e) {}
+          if (!token || already) return;
+          fetch(LEGACY_API, {
+            method: "GET",
             headers: {
-              "Authorization": "Bearer " + gh.token,
+              "Authorization": "Bearer " + token,
               "Accept": "application/vnd.github+json",
               "X-GitHub-Api-Version": "2022-11-28"
             }
-          };
-          if (body) {
-            opts.headers["Content-Type"] = "application/json";
-            opts.body = JSON.stringify(body);
-          }
-          return fetch(GH_API, opts).then(function (res) {
-            return res.json().catch(function () { return {}; }).then(function (data) {
-              return { status: res.status, data: data };
-            });
+          }).then(function (res) {
+            if (res.status !== 200) throw new Error("legacy read failed");
+            return res.json();
+          }).then(function (data) {
+            var remote = null;
+            try { remote = JSON.parse(legacyB64Decode(data.content || "")); } catch (e) {}
+            if (remote && typeof remote === "object") {
+              // Reuse the Firebase merge rule (max totals; IQ data from
+              // whichever side measured more games).
+              fbMergeCareer(remote);
+              renderCareer();
+            }
+            try { localStorage.setItem(LEGACY_MIGRATED_KEY, "1"); } catch (e) {}
+            // If Firebase is already signed in, persist the merged record
+            // right away; otherwise fbLoadProfile merges the (already
+            // merged) local career when it loads, and saves it back.
+            if (typeof fb !== "undefined" && fb && fb.uid) fbSaveCareer();
+          }).catch(function () {
+            // Silent by design: never surface anything to the player.
+            // Do not mark as migrated, so a later visit can retry.
           });
-        }
-        function ghDataFromCareer() {
-          return {
-            version: 1,
-            totalScore: career.total,
-            games: career.games,
-            wins: career.wins,
-            bestScore: career.best,
-            effSum: Math.round(career.effSum * 1000) / 1000,
-            effGames: career.effGames,
-            history: [],
-            updatedAt: new Date().toISOString()
-          };
-        }
-        // Merge remote and local records without losing progress on either side.
-        // effSum/effGames (pseudo-IQ data) are taken from whichever side has measured
-        // more games, so a sum and its game count never get mixed across records.
-        // Older scores.json files without these fields simply read as 0 (unmeasured).
-        function ghMerge(remote) {
-          var r = {
-            total: Number(remote.totalScore) || 0,
-            games: Number(remote.games) || 0,
-            wins: Number(remote.wins) || 0,
-            best: Number(remote.bestScore) || 0
-          };
-          var rEffGames = Number(remote.effGames) || 0;
-          var rEffSum = Number(remote.effSum) || 0;
-          var mEffGames = career.effGames, mEffSum = career.effSum;
-          if (rEffGames > mEffGames || (rEffGames === mEffGames && rEffSum > mEffSum)) {
-            mEffGames = rEffGames; mEffSum = rEffSum;
-          }
-          var merged = {
-            total: Math.max(career.total, r.total),
-            games: Math.max(career.games, r.games),
-            wins: Math.max(career.wins, r.wins),
-            best: Math.max(career.best, r.best),
-            effSum: mEffSum,
-            effGames: mEffGames
-          };
-          var differs = merged.total !== r.total || merged.games !== r.games ||
-            merged.wins !== r.wins || merged.best !== r.best ||
-            merged.effGames !== rEffGames || Math.abs(merged.effSum - rEffSum) > 1e-9;
-          career = merged;
-          renderCareer();
-          return differs;
-        }
-        function ghLoad() {
-          if (!gh.token) return Promise.resolve(false);
-          gh.status = "saving";
-          renderGhStatus();
-          return ghRequest("GET").then(function (r) {
-            if (r.status !== 200) throw new Error(ghErrText(r.status));
-            gh.sha = r.data.sha || null;
-            var remote = JSON.parse(b64decode(r.data.content || ""));
-            if (remote.updatedAt) gh.lastSavedAt = remote.updatedAt;
-            var needPush = ghMerge(remote);
-            gh.status = "connected";
-            renderGhStatus();
-            if (needPush) ghSave();
-            return true;
-          }).catch(function (e) {
-            gh.status = "error";
-            gh.lastError = ghFriendlyErr(e);
-            renderGhStatus();
-            return false;
-          });
-        }
-        function ghSave() {
-          if (!gh.token || gh.saving) return;
-          gh.saving = true;
-          gh.status = "saving";
-          renderGhStatus();
-          var payload = ghDataFromCareer();
-          var body = {
-            message: "スコアを更新（通算 " + payload.totalScore + " 点 / " + payload.games + " 戦）",
-            content: b64encode(JSON.stringify(payload, null, 2) + "\n")
-          };
-          if (gh.sha) body.sha = gh.sha;
-          ghRequest("PUT", body).then(function (r) {
-            if (r.status !== 200 && r.status !== 201) throw new Error(ghErrText(r.status));
-            if (r.data && r.data.content && r.data.content.sha) gh.sha = r.data.content.sha;
-            gh.lastSavedAt = payload.updatedAt;
-            gh.status = "synced";
-            gh.saving = false;
-            renderGhStatus();
-          }).catch(function (e) {
-            gh.status = "error";
-            gh.lastError = ghFriendlyErr(e);
-            gh.saving = false;
-            renderGhStatus();
-            // One retry after refreshing the file SHA (covers edits from another device).
-            ghRequest("GET").then(function (r2) {
-              if (r2.status === 200 && r2.data.sha) {
-                gh.sha = r2.data.sha;
-                gh.status = "connected";
-                renderGhStatus();
-                ghSave();
-              }
-            }).catch(function () {});
-          });
-        }
-        function ghOnGameSettled() {
-          if (gh.token) ghSave();
-        }
-        function formatDateTime(iso) {
-          var d = new Date(iso);
-          if (isNaN(d.getTime())) return iso;
-          return d.toLocaleString("ja-JP");
-        }
-        function renderGhStatus() {
-          var dot = $("gh-dot");
-          if (!dot) return;
-          var txt = $("gh-status-text");
-          var connected = !!gh.token;
-          $("gh-setup").classList.toggle("hidden", connected);
-          $("gh-connected").classList.toggle("hidden", !connected);
-          dot.className = "gh-dot";
-          if (gh.status === "synced") { dot.classList.add("ok"); txt.textContent = "GitHub連携中（保存済み）"; }
-          else if (gh.status === "connected") { dot.classList.add("ok"); txt.textContent = "GitHub連携中"; }
-          else if (gh.status === "saving") { dot.classList.add("busy"); txt.textContent = "GitHubと通信中…"; }
-          else if (gh.status === "error") { dot.classList.add("err"); txt.textContent = "GitHub連携でエラー：" + gh.lastError; }
-          else if (connected) { dot.classList.add("busy"); txt.textContent = "GitHubから読み込み中…"; }
-          else { txt.textContent = "未接続（このセッション限りの記録です）"; }
-          var saved = $("gh-saved-line");
-          if (saved) saved.textContent = "最終保存：" + (gh.lastSavedAt ? formatDateTime(gh.lastSavedAt) : "―") + " ／ 保存先： take4nishinishi/number-game-scores の scores.json";
-          updateSyncNote();
-          updateGhVisibility();
         }
         function updateSyncNote() {
           var el = $("sync-note");
           if (!el) return;
           var fbOk = fb.status === "synced" || fb.status === "connected";
           var fbBusy = fb.status === "saving" || fb.status === "connecting";
-          el.className = "sync-note" + ((gh.status === "error" && !fbOk) || fb.status === "error" ? " err" : "");
-          if (fbOk && gh.status === "synced") el.textContent = "オンライン保存しました（Firebase＋GitHub）。この通算は恒久保存されています。";
-          else if (fbOk) el.textContent = "オンライン保存しました（Firebase）。この通算は次回も自動で読み込まれます。";
-          else if (fbBusy) el.textContent = "オンライン保存中…（Firebaseへ保存しています）";
-          else if (gh.status === "synced") el.textContent = "GitHubに保存しました。この通算は恒久保存されています。";
-          else if (gh.status === "saving") el.textContent = "GitHubに保存中…";
-          else if (gh.status === "error") el.textContent = "GitHubへの保存に失敗しました：" + gh.lastError + "（この端末の記録は残っています。タイトル画面の「手動で保存・読み込み」からも保存できます）";
-          else if (gh.token) el.textContent = "GitHub連携中：この結果は自動で保存されます。";
+          el.className = "sync-note" + (fb.status === "error" ? " err" : "");
+          if (fbOk) el.textContent = "オンライン保存しました。この通算は次回も自動で読み込まれます。";
+          else if (fbBusy) el.textContent = "オンライン保存中…";
           else if (fb.status === "error" || fb.status === "offline") el.textContent = "オンライン保存に接続できなかったため、この結果はこのページを開いている間だけの記録です。";
-          else el.textContent = "未接続のため、この結果はこのページを開いている間だけの記録です（タイトル画面でGitHub連携をすると恒久保存できます）。";
-        }
-        function ghConnect() {
-          var t = String($("gh-token").value || "").replace(/\s/g, "");
-          var msg = $("gh-msg");
-          if (!t) {
-            msg.textContent = "トークンを入力してください。";
-            msg.classList.remove("hidden");
-            return;
-          }
-          msg.classList.add("hidden");
-          gh.token = t;
-          gh.status = "saving";
-          renderGhStatus();
-          ghLoad().then(function (ok) {
-            if (ok) {
-              try { localStorage.setItem(GH_TOKEN_KEY, t); } catch (e) {}
-              $("gh-token").value = "";
-            } else {
-              gh.token = "";
-              gh.status = "idle";
-              var m = $("gh-msg");
-              m.textContent = "接続できませんでした：" + gh.lastError;
-              m.classList.remove("hidden");
-            }
-            renderGhStatus();
-          });
-        }
-        function ghDisconnect() {
-          try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {}
-          gh.token = "";
-          gh.sha = null;
-          gh.status = "idle";
-          gh.lastError = "";
-          // Keep the panel open for this session so the owner can reconnect
-          // right away; on the next visit (no saved token) it starts hidden.
-          ghAdminOpen = true;
-          renderGhStatus();
-        }
-        /* ---------- manual sync: works even where direct API access is blocked ---------- */
-        function manualMsg(text, isErr) {
-          var m = $("gh-manual-msg");
-          if (!m) return;
-          m.textContent = text;
-          m.className = "gh-msg" + (isErr ? " err" : "");
-        }
-        function ghShowExport() {
-          var ta = $("gh-export");
-          if (ta) ta.value = JSON.stringify(ghDataFromCareer(), null, 2) + "\n";
-        }
-        function ghCopyExport() {
-          ghShowExport();
-          var ta = $("gh-export");
-          if (!ta) return;
-          function done(ok) {
-            manualMsg(ok ? "コピーしました。GitHubの scores.json 編集画面に貼り付けてコミットしてください。" :
-              "自動コピーできませんでした。テキスト全選択で手動コピーしてください。", !ok);
-          }
-          ta.focus();
-          ta.select();
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () {
-              var ok = false;
-              try { ok = document.execCommand("copy"); } catch (e) {}
-              done(ok);
-            });
-          } else {
-            var ok2 = false;
-            try { ok2 = document.execCommand("copy"); } catch (e) {}
-            done(ok2);
-          }
-        }
-        function ghImport() {
-          var raw = String(($("gh-import") || {}).value || "").trim();
-          if (!raw) { manualMsg("取り込む内容が空です。scores.json の内容を貼り付けてください。", true); return; }
-          var data = null;
-          try { data = JSON.parse(raw); } catch (e) {}
-          if (!data || typeof data !== "object" || (data.totalScore === undefined && data.games === undefined && data.wins === undefined)) {
-            manualMsg("scores.json の形式として読み取れませんでした。ファイルの全文をそのまま貼ってください。", true);
-            return;
-          }
-          ghMerge(data);
-          if (data.updatedAt) gh.lastSavedAt = data.updatedAt;
-          ghShowExport();
-          manualMsg("取り込みました。現在の通算： " + fmt(career.total) + " 点（" + career.games + " 戦 " + career.wins + " 勝）", false);
-        }
-        function ghInit() {
-          var t = "";
-          try { t = localStorage.getItem(GH_TOKEN_KEY) || ""; } catch (e) {}
-          if (t) {
-            gh.token = t;
-            renderGhStatus();
-            ghLoad();
-          } else {
-            renderGhStatus();
-          }
+          else el.textContent = "この結果はこのページを開いている間だけの記録です。";
         }
 
         /* ---------- Firebase: Step 2 foundation — anonymous auth + save for everyone ----------
            firebaseConfig is a public identifier (not a secret key); access is
            controlled by Realtime Database rules + anonymous auth.
-           Standard save destination is now players/{uid}/career in Firebase.
-           The GitHub sync above stays as the owner's personal backup; when both
-           exist, the larger record wins (same max-merge rule as ghMerge).
+           Save destination is players/{uid}/career in Firebase only.
+           When a record already exists there, the larger record wins.
            If Firebase is unreachable (SDK blocked / offline / rules), the game
            keeps running on in-session records only — it never blocks play. */
         var FIREBASE_CONFIG = {
@@ -1143,7 +827,7 @@
             updatedAt: new Date().toISOString()
           };
         }
-        // Same merge rule as ghMerge: totals take the max; the pseudo-IQ
+        // Merge rule: totals take the max; the pseudo-IQ
         // measurement (effSum/effGames) comes from whichever side measured more games.
         function fbMergeCareer(remote) {
           if (!remote || typeof remote !== "object") return false;
@@ -1178,7 +862,7 @@
           var dot = document.getElementById("fb-dot");
           var txt = document.getElementById("fb-status-text");
           if (!dot || !txt) return;
-          dot.className = "gh-dot";
+          dot.className = "status-dot";
           if (fb.status === "synced" || fb.status === "connected") {
             dot.classList.add("ok");
             txt.textContent = fb.status === "synced" ? "オンライン保存：保存済み（Firebase連携中）" : "オンライン保存：接続済み（Firebase）";
@@ -1419,7 +1103,6 @@
           }
           var afterIdx = rankIndexFor(career.total);
           renderCareer();
-          ghOnGameSettled();
           fbOnGameSettled();
           return { beforeIdx: beforeIdx, afterIdx: afterIdx };
         }
@@ -2166,19 +1849,6 @@
         $("t-target").addEventListener("change", updateTrumpPreview);
         $("t-cond").addEventListener("change", updateTrumpPreview);
         $("t-num").addEventListener("input", updateTrumpPreview);
-        $("btn-admin-open").addEventListener("click", function () {
-          ghAdminOpen = !ghAdminOpen;
-          updateGhVisibility();
-        });
-        $("btn-gh-connect").addEventListener("click", ghConnect);
-        $("gh-token").addEventListener("keydown", function (ev) {
-          if (ev.key === "Enter") ghConnect();
-        });
-        $("btn-gh-sync").addEventListener("click", function () { ghLoad(); });
-        $("btn-gh-disconnect").addEventListener("click", ghDisconnect);
-        $("btn-gh-export").addEventListener("click", ghShowExport);
-        $("btn-gh-copy").addEventListener("click", ghCopyExport);
-        $("btn-gh-import").addEventListener("click", ghImport);
         $("btn-save-name").addEventListener("click", fbSaveName);
         $("player-name-input").addEventListener("keydown", function (ev) {
           if (ev.key === "Enter") fbSaveName();
@@ -2211,7 +1881,7 @@
         }
         themeInit();
         renderCareer();
-        ghInit();
+        legacySilentMigrate();
         fbInit();
       })();
     </script>
