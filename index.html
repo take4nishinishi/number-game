@@ -433,6 +433,19 @@
         text-underline-offset: 3px; cursor: pointer; padding: 4px 6px; min-height: 2rem;
       }
       .admin-link:hover, .admin-link:focus-visible { color: var(--accent); }
+
+      /* ---------- player profile / Firebase online save ---------- */
+      .profile-panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
+      .profile-note { font-size: .82rem; color: var(--ink-sub); margin: 6px 0 0; }
+      .fb-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; font-size: .88rem; font-weight: 700; }
+      .profile-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+      .profile-row input {
+        flex: 1; min-width: 180px; font: inherit; font-weight: 700; color: var(--ink);
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
+        padding: 8px 12px; min-height: 48px;
+      }
+      .profile-row input:focus { border-color: var(--accent); outline: none; }
+      .btn-profile { background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
     </style>
   </head>
   <body>
@@ -458,6 +471,16 @@
           </div>
         </div>
 
+        <div class="panel profile-panel" id="profile-panel">
+          <h2>プレイヤープロフィール</h2>
+          <div class="fb-status"><span class="gh-dot" id="fb-dot"></span><span id="fb-status-text">オンライン保存：接続中…</span></div>
+          <div class="profile-row">
+            <input id="player-name-input" type="text" maxlength="20" autocomplete="off" placeholder="表示名" aria-label="表示名" />
+            <button class="btn btn-profile" id="btn-save-name" type="button">表示名を保存</button>
+          </div>
+          <p class="profile-note" id="fb-name-msg">表示名は対戦やランキングで他のプレイヤーに表示される名前です。通算スコア・勝敗・疑似IQの測定データは、ゲームが終わるたびに自動でオンライン保存され、次回開いたときに読み込まれます（登録不要・匿名）。接続できない環境では、このページを開いている間だけの記録で遊べます。</p>
+        </div>
+
         <div class="panel career-panel" id="career-panel">
           <div class="iq-hero">
             <div class="iq-label">疑似IQ（全プレイヤー分布に対する相対値 ・ 平均100）</div>
@@ -479,7 +502,7 @@
           <details class="rank-details">
             <summary>ランク一覧と保存について（タップで開く）</summary>
             <div class="rank-ladder" id="career-ladder"></div>
-            <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります（ランク判定は従来どおり通算スコア基準）。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。下の「GitHub連携」を済ませると、通算スコアと疑似IQの算出データはGitHubのリポジトリ（number-game-scores）に恒久保存され、ページを開くたびに自動で読み込まれます。未連携の間は、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
+            <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります（ランク判定は従来どおり通算スコア基準）。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。通算スコアと疑似IQの算出データは、標準ではFirebaseに自動保存され、ページを開くたびに自動で読み込まれます（登録不要・匿名）。GitHub連携（管理者設定）はオーナー個人用のバックアップで、両方ある場合は大きい方の記録が採用されます。どちらにも接続できない環境では、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
           </details>
           <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
         </div>
@@ -732,9 +755,12 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.7 ― レイアウト刷新（質問優先・下部操作エリア）＆テーマカラー対応</footer>
+      <footer>数字当てバトル v2.8 ― Step 2 第1弾：Firebase基盤＆全員オンライン保存</footer>
     </main>
 
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
     <script>
       (function () {
         "use strict";
@@ -975,11 +1001,17 @@
         function updateSyncNote() {
           var el = $("sync-note");
           if (!el) return;
-          el.className = "sync-note" + (gh.status === "error" ? " err" : "");
-          if (gh.status === "synced") el.textContent = "GitHubに保存しました。この通算は恒久保存されています。";
+          var fbOk = fb.status === "synced" || fb.status === "connected";
+          var fbBusy = fb.status === "saving" || fb.status === "connecting";
+          el.className = "sync-note" + ((gh.status === "error" && !fbOk) || fb.status === "error" ? " err" : "");
+          if (fbOk && gh.status === "synced") el.textContent = "オンライン保存しました（Firebase＋GitHub）。この通算は恒久保存されています。";
+          else if (fbOk) el.textContent = "オンライン保存しました（Firebase）。この通算は次回も自動で読み込まれます。";
+          else if (fbBusy) el.textContent = "オンライン保存中…（Firebaseへ保存しています）";
+          else if (gh.status === "synced") el.textContent = "GitHubに保存しました。この通算は恒久保存されています。";
           else if (gh.status === "saving") el.textContent = "GitHubに保存中…";
           else if (gh.status === "error") el.textContent = "GitHubへの保存に失敗しました：" + gh.lastError + "（この端末の記録は残っています。タイトル画面の「手動で保存・読み込み」からも保存できます）";
           else if (gh.token) el.textContent = "GitHub連携中：この結果は自動で保存されます。";
+          else if (fb.status === "error" || fb.status === "offline") el.textContent = "オンライン保存に接続できなかったため、この結果はこのページを開いている間だけの記録です。";
           else el.textContent = "未接続のため、この結果はこのページを開いている間だけの記録です（タイトル画面でGitHub連携をすると恒久保存できます）。";
         }
         function ghConnect() {
@@ -1078,6 +1110,240 @@
           }
         }
 
+        /* ---------- Firebase: Step 2 foundation — anonymous auth + save for everyone ----------
+           firebaseConfig is a public identifier (not a secret key); access is
+           controlled by Realtime Database rules + anonymous auth.
+           Standard save destination is now players/{uid}/career in Firebase.
+           The GitHub sync above stays as the owner's personal backup; when both
+           exist, the larger record wins (same max-merge rule as ghMerge).
+           If Firebase is unreachable (SDK blocked / offline / rules), the game
+           keeps running on in-session records only — it never blocks play. */
+        var FIREBASE_CONFIG = {
+          apiKey: "AIzaSyA_ie7ji5aJBS-mSueUTsIw9eM0aa43um4",
+          authDomain: "number-game-3bb34.firebaseapp.com",
+          databaseURL: "https://number-game-3bb34-default-rtdb.asia-southeast1.firebasedatabase.app",
+          projectId: "number-game-3bb34",
+          storageBucket: "number-game-3bb34.firebasestorage.app",
+          messagingSenderId: "409140537622",
+          appId: "1:409140537622:web:93949cdeb46272e01c0837"
+        };
+        var PLAYER_NAME_KEY = "suuji-ate-player-name";
+        var fb = { uid: null, status: "idle", name: "", lastError: "", saving: false, loaded: false };
+        function fbGenerateName() {
+          return "プレイヤー" + Math.floor(1000 + Math.random() * 9000);
+        }
+        function fbCareerData() {
+          return {
+            totalScore: career.total,
+            games: career.games,
+            wins: career.wins,
+            bestScore: career.best,
+            effSum: Math.round(career.effSum * 1000) / 1000,
+            effGames: career.effGames,
+            updatedAt: new Date().toISOString()
+          };
+        }
+        // Same merge rule as ghMerge: totals take the max; the pseudo-IQ
+        // measurement (effSum/effGames) comes from whichever side measured more games.
+        function fbMergeCareer(remote) {
+          if (!remote || typeof remote !== "object") return false;
+          var r = {
+            total: Number(remote.totalScore) || 0,
+            games: Number(remote.games) || 0,
+            wins: Number(remote.wins) || 0,
+            best: Number(remote.bestScore) || 0
+          };
+          var rEffGames = Number(remote.effGames) || 0;
+          var rEffSum = Number(remote.effSum) || 0;
+          var mEffGames = career.effGames, mEffSum = career.effSum;
+          if (rEffGames > mEffGames || (rEffGames === mEffGames && rEffSum > mEffSum)) {
+            mEffGames = rEffGames; mEffSum = rEffSum;
+          }
+          var merged = {
+            total: Math.max(career.total, r.total),
+            games: Math.max(career.games, r.games),
+            wins: Math.max(career.wins, r.wins),
+            best: Math.max(career.best, r.best),
+            effSum: mEffSum,
+            effGames: mEffGames
+          };
+          var differs = merged.total !== r.total || merged.games !== r.games ||
+            merged.wins !== r.wins || merged.best !== r.best ||
+            merged.effGames !== rEffGames || Math.abs(merged.effSum - rEffSum) > 1e-9;
+          career = merged;
+          renderCareer();
+          return differs;
+        }
+        function renderFbStatus() {
+          var dot = document.getElementById("fb-dot");
+          var txt = document.getElementById("fb-status-text");
+          if (!dot || !txt) return;
+          dot.className = "gh-dot";
+          if (fb.status === "synced" || fb.status === "connected") {
+            dot.classList.add("ok");
+            txt.textContent = fb.status === "synced" ? "オンライン保存：保存済み（Firebase連携中）" : "オンライン保存：接続済み（Firebase）";
+          } else if (fb.status === "saving" || fb.status === "connecting") {
+            dot.classList.add("busy");
+            txt.textContent = fb.status === "saving" ? "オンライン保存：保存中…" : "オンライン保存：接続中…";
+          } else if (fb.status === "error" || fb.status === "offline") {
+            dot.classList.add("err");
+            txt.textContent = fb.status === "offline"
+              ? "オンライン保存：未接続（この環境からは接続できません／セッション内記録で遊べます）"
+              : "オンライン保存：エラー（" + fb.lastError + "）／セッション内記録で遊べます";
+          } else {
+            txt.textContent = "オンライン保存：未接続（セッション内記録です）";
+          }
+          var input = document.getElementById("player-name-input");
+          if (input && fb.name && document.activeElement !== input && input.value !== fb.name) {
+            input.value = fb.name;
+          }
+        }
+        function fbDb() {
+          try { return firebase.database(); } catch (e) { return null; }
+        }
+        function fbUpdatePublicProfile() {
+          if (!fb.uid) return Promise.resolve(false);
+          var db = fbDb();
+          if (!db) return Promise.resolve(false);
+          var pq = pseudoIQ();
+          var pub = {
+            name: fb.name || "プレイヤー",
+            pseudoIQ: pq ? pq.iq : 100,
+            effGames: career.effGames || 0,
+            updatedAt: new Date().toISOString()
+          };
+          return db.ref("publicProfiles/" + fb.uid).set(pub).then(function () { return true; }).catch(function () { return false; });
+        }
+        function fbSaveCareer() {
+          if (!fb.uid || fb.saving) return;
+          var db = fbDb();
+          if (!db) return;
+          fb.saving = true;
+          fb.status = "saving";
+          renderFbStatus();
+          var data = fbCareerData();
+          var updates = {};
+          updates["players/" + fb.uid + "/career"] = data;
+          updates["players/" + fb.uid + "/name"] = fb.name || "プレイヤー";
+          updates["players/" + fb.uid + "/updatedAt"] = data.updatedAt;
+          db.ref().update(updates).then(function () {
+            fb.saving = false;
+            fb.status = "synced";
+            renderFbStatus();
+            updateSyncNote();
+            fbUpdatePublicProfile();
+          }).catch(function (e) {
+            fb.saving = false;
+            fb.status = "error";
+            fb.lastError = e && e.message ? e.message : "保存に失敗しました";
+            renderFbStatus();
+            updateSyncNote();
+          });
+        }
+        function fbSaveName() {
+          var input = document.getElementById("player-name-input");
+          var msg = document.getElementById("fb-name-msg");
+          var name = input ? String(input.value || "").trim() : "";
+          if (!name) {
+            if (msg) msg.textContent = "表示名が空です。1文字以上で入力してください。";
+            return;
+          }
+          if (name.length > 20) name = name.slice(0, 20);
+          fb.name = name;
+          if (input) input.value = name;
+          try { localStorage.setItem(PLAYER_NAME_KEY, name); } catch (e) {}
+          if (msg) msg.textContent = "表示名を「" + name + "」にしました。";
+          if (!fb.uid) { renderFbStatus(); return; }
+          var db = fbDb();
+          if (!db) return;
+          var updates = {};
+          updates["players/" + fb.uid + "/name"] = name;
+          updates["players/" + fb.uid + "/updatedAt"] = new Date().toISOString();
+          db.ref().update(updates).then(function () {
+            fbUpdatePublicProfile();
+            if (msg) msg.textContent = "表示名を「" + name + "」に保存しました（オンライン保存済み）。";
+          }).catch(function (e) {
+            if (msg) msg.textContent = "表示名はこの端末に保存しました（オンライン保存は失敗：" + (e && e.message ? e.message : "通信エラー") + "）。";
+          });
+        }
+        function fbOnGameSettled() {
+          fbSaveCareer();
+        }
+        function fbLoadProfile() {
+          var db = fbDb();
+          if (!db || !fb.uid) return;
+          db.ref("players/" + fb.uid).once("value").then(function (snap) {
+            var val = snap.val() || {};
+            var remoteName = typeof val.name === "string" && val.name.trim() ? val.name.trim() : "";
+            var localName = "";
+            try { localName = localStorage.getItem(PLAYER_NAME_KEY) || ""; } catch (e) {}
+            if (remoteName) {
+              fb.name = remoteName;
+              try { localStorage.setItem(PLAYER_NAME_KEY, remoteName); } catch (e) {}
+            } else if (localName) {
+              fb.name = localName;
+            } else {
+              fb.name = fbGenerateName();
+              try { localStorage.setItem(PLAYER_NAME_KEY, fb.name); } catch (e) {}
+            }
+            var needPush = false;
+            if (val.career) needPush = fbMergeCareer(val.career);
+            fb.loaded = true;
+            fb.status = "connected";
+            renderFbStatus();
+            renderCareer();
+            // First visit (no profile yet) or a merge that beat the remote:
+            // write the unified record back so Firebase becomes the standard store.
+            if (!remoteName || needPush || !val.career) fbSaveCareer();
+            else fbUpdatePublicProfile();
+          }).catch(function (e) {
+            fb.status = "error";
+            fb.lastError = e && e.message ? e.message : "読み込みに失敗しました";
+            renderFbStatus();
+          });
+        }
+        function fbInit() {
+          var cached = "";
+          try { cached = localStorage.getItem(PLAYER_NAME_KEY) || ""; } catch (e) {}
+          if (cached) {
+            fb.name = cached;
+            var inp = document.getElementById("player-name-input");
+            if (inp) inp.value = cached;
+          }
+          if (typeof firebase === "undefined" || !firebase || typeof firebase.initializeApp !== "function") {
+            fb.status = "offline";
+            renderFbStatus();
+            return;
+          }
+          try {
+            if (!firebase.apps || !firebase.apps.length) firebase.initializeApp(FIREBASE_CONFIG);
+          } catch (e) {
+            fb.status = "offline";
+            fb.lastError = e && e.message ? e.message : "";
+            renderFbStatus();
+            return;
+          }
+          fb.status = "connecting";
+          renderFbStatus();
+          try {
+            firebase.auth().onAuthStateChanged(function (user) {
+              if (user) {
+                fb.uid = user.uid;
+                fbLoadProfile();
+              } else {
+                firebase.auth().signInAnonymously().catch(function (e) {
+                  fb.status = "error";
+                  fb.lastError = e && e.message ? e.message : "匿名ログインに失敗しました";
+                  renderFbStatus();
+                });
+              }
+            });
+          } catch (e2) {
+            fb.status = "offline";
+            renderFbStatus();
+          }
+        }
+
         function rankIndexFor(total) {
           var idx = 0;
           for (var i = 0; i < RANKS.length; i++) if (total >= RANKS[i].min) idx = i;
@@ -1154,6 +1420,7 @@
           var afterIdx = rankIndexFor(career.total);
           renderCareer();
           ghOnGameSettled();
+          fbOnGameSettled();
           return { beforeIdx: beforeIdx, afterIdx: afterIdx };
         }
 
@@ -1912,6 +2179,10 @@
         $("btn-gh-export").addEventListener("click", ghShowExport);
         $("btn-gh-copy").addEventListener("click", ghCopyExport);
         $("btn-gh-import").addEventListener("click", ghImport);
+        $("btn-save-name").addEventListener("click", fbSaveName);
+        $("player-name-input").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") fbSaveName();
+        });
 
         /* ---------- theme color: picker on the home screen, saved on this device ---------- */
         var THEME_KEY = "suuji-ate-theme";
@@ -1941,6 +2212,7 @@
         themeInit();
         renderCareer();
         ghInit();
+        fbInit();
       })();
     </script>
   </body>
