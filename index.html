@@ -6,6 +6,7 @@
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>数字当てバトル ― 3択＋切り札で当てる</title>
+    <script>try { var _t = localStorage.getItem("suuji-ate-theme"); if (_t) document.documentElement.setAttribute("data-theme", _t); } catch (e) {}</script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Old+Mincho:wght@700;900&display=swap" rel="stylesheet" />
@@ -57,6 +58,20 @@
           --gold: #d3b34e;
           --shadow: 0 2px 10px rgba(0, 0, 0, .35);
         }
+      }
+
+      /* ---------- theme colors (chosen on the home screen, saved on this device) ---------- */
+      :root[data-theme="green"] { --accent: #14665a; --accent-soft: #d9ebe6; --yes: #14665a; --range: #14665a; }
+      :root[data-theme="blue"] { --accent: #1b5fb4; --accent-soft: #dbeafe; --yes: #1b5fb4; --range: #1b5fb4; }
+      :root[data-theme="purple"] { --accent: #6d4fa1; --accent-soft: #e9e2f5; --yes: #6d4fa1; --range: #6d4fa1; }
+      :root[data-theme="orange"] { --accent: #b3540e; --accent-soft: #fdebd7; --yes: #b3540e; --range: #b3540e; }
+      :root[data-theme="mono"] { --accent: #3a3f3c; --accent-soft: #e6e6e3; --yes: #3a3f3c; --range: #3a3f3c; --gold: #5c5c58; --trump: #3a3f3c; }
+      @media (prefers-color-scheme: dark) {
+        :root[data-theme="green"] { --accent: #3fae9c; --accent-ink: #0d1512; --accent-soft: #27443e; --yes: #3fae9c; --range: #3fae9c; }
+        :root[data-theme="blue"] { --accent: #7ab0ec; --accent-ink: #0b1526; --accent-soft: #233a56; --yes: #7ab0ec; --range: #7ab0ec; }
+        :root[data-theme="purple"] { --accent: #b49ae0; --accent-ink: #17102a; --accent-soft: #362a52; --yes: #b49ae0; --range: #b49ae0; }
+        :root[data-theme="orange"] { --accent: #e8a05c; --accent-ink: #221204; --accent-soft: #4a3018; --yes: #e8a05c; --range: #e8a05c; }
+        :root[data-theme="mono"] { --accent: #cfcfc9; --accent-ink: #111111; --accent-soft: #333633; --yes: #cfcfc9; --range: #cfcfc9; --gold: #bdbdb4; --trump: #e2e2da; }
       }
 
       * { box-sizing: border-box; }
@@ -365,6 +380,48 @@
       .score-details > summary { font-size: .9rem; color: var(--ink-sub); }
       .score-details .score-box { margin-top: 6px; }
 
+      /* ---------- theme picker (home screen) ---------- */
+      .theme-panel { padding: 14px 18px; }
+      .theme-panel h2 { font-size: 1rem; margin: 0 0 2px; }
+      .theme-note { font-size: .82rem; color: var(--ink-sub); margin: 0 0 12px; }
+      .theme-options { display: flex; gap: 8px; flex-wrap: wrap; }
+      .theme-opt {
+        font: inherit; cursor: pointer; flex: 1 1 17%; min-width: 96px;
+        display: flex; flex-direction: column; align-items: center; gap: 7px;
+        background: var(--bg-soft); border: 2px solid var(--line); border-radius: 12px;
+        padding: 12px 6px 10px; color: var(--ink); font-weight: 800; font-size: .82rem;
+        min-height: 52px;
+      }
+      .theme-opt .swatch { width: 30px; height: 30px; border-radius: 50%; border: 2px solid rgba(0,0,0,.18); display: block; }
+      .theme-opt.selected { border-color: var(--accent); background: var(--accent-soft); }
+      .theme-opt:focus-visible { border-color: var(--accent); outline: none; }
+      @media (max-width: 480px) { .theme-opt { min-width: 30%; } }
+
+      /* ---------- game layout: status -> questions -> bottom ops ---------- */
+      .status-row { flex-wrap: nowrap; }
+      .status-row .stat { padding: 10px 4px; }
+      .status-row .stat .stat-num { font-size: 1.35rem; }
+      @media (max-width: 480px) { .status-row .stat .stat-num { font-size: 1.15rem; } .status-row .stat .stat-label { font-size: .66rem; } }
+      #choice-panel { border-top: 6px solid var(--accent); padding: 20px 18px; }
+      #choice-panel .turn-head h2 { font-size: 1.3rem; }
+      .choice-card { padding: 18px; }
+      .choice-card .c-text { font-size: 1.38rem; }
+      .bottom-ops { display: grid; grid-template-columns: .92fr 1.45fr; gap: 12px; align-items: stretch; margin-bottom: 16px; }
+      .bottom-ops .trump-banner { margin-bottom: 0; height: 100%; flex-direction: column; align-items: stretch; justify-content: space-between; }
+      .bottom-ops .trump-banner .tb-text { min-width: 0; }
+      .bottom-ops .btn-trump { width: 100%; }
+      .bottom-ops .guess-panel { margin-bottom: 0; height: 100%; }
+      @media (max-width: 560px) {
+        .bottom-ops { grid-template-columns: .9fr 1.35fr; gap: 10px; }
+        .bottom-ops .trump-banner { padding: 12px; }
+        .bottom-ops .trump-banner .tb-text { font-size: .8rem; }
+        .bottom-ops .guess-panel { padding: 12px; }
+        .bottom-ops .guess-panel .g-note { font-size: .78rem; }
+        .bottom-ops .guess-row { flex-direction: column; }
+        .bottom-ops .guess-row .btn-guess { width: 100%; }
+        .bottom-ops .guess-panel h2 { font-size: .98rem; }
+      }
+
       .hidden { display: none !important; }
       footer { text-align: center; color: var(--ink-sub); font-size: .75rem; margin-top: 10px; }
 
@@ -388,6 +445,18 @@
           <strong>10問以内</strong> に当ててください。分かったら途中でも <strong>「回答」</strong> で宣言できます（<strong>回答権は3回まで</strong>）。
           遊び方・スコア・疑似IQの詳細は、下の折りたたみにまとめています。
         </p>
+
+        <div class="panel theme-panel" id="theme-panel">
+          <h2>テーマカラー</h2>
+          <p class="theme-note">色を選ぶと、タイトル・ゲーム・結果の全画面に反映されます。選択はこの端末に保存され、次回もそのまま使えます。</p>
+          <div class="theme-options" role="group" aria-label="テーマカラー選択">
+            <button class="theme-opt selected" type="button" data-theme-opt="green" aria-pressed="true"><span class="swatch" style="background:#14665a"></span><span>グリーン</span></button>
+            <button class="theme-opt" type="button" data-theme-opt="blue" aria-pressed="false"><span class="swatch" style="background:#1b5fb4"></span><span>ブルー</span></button>
+            <button class="theme-opt" type="button" data-theme-opt="purple" aria-pressed="false"><span class="swatch" style="background:#6d4fa1"></span><span>パープル</span></button>
+            <button class="theme-opt" type="button" data-theme-opt="orange" aria-pressed="false"><span class="swatch" style="background:#c25e10"></span><span>オレンジ</span></button>
+            <button class="theme-opt" type="button" data-theme-opt="mono" aria-pressed="false"><span class="swatch" style="background:#4a4f4c"></span><span>モノクロ</span></button>
+          </div>
+        </div>
 
         <div class="panel career-panel" id="career-panel">
           <div class="iq-hero">
@@ -543,6 +612,11 @@
             <div class="stat-num" id="stat-cand">1000</div>
             <div class="stat-label">残りの候補（個）</div>
           </div>
+          <div class="stat">
+            <div class="stat-num"><span id="stat-guess">3</span><small> / 3</small></div>
+            <div class="stat-label">回答権</div>
+            <div style="margin-top:5px;"><span id="stat-guess-dots" style="letter-spacing:.15em;color:var(--gold);font-weight:800;font-size:.8rem;">●●●</span></div>
+          </div>
           <div class="stat score">
             <div class="stat-num" id="stat-score">0</div>
             <div class="stat-label">スコア（点）</div>
@@ -556,32 +630,40 @@
 
         <div class="flash hidden" id="flash"></div>
 
-        <div class="trump-banner" id="trump-banner">
-          <div class="tb-text" id="trump-text"><strong>切り札あり</strong>：自作質問をあと1回作れます。ここぞという場面で。</div>
-          <button class="btn btn-trump" id="btn-open-trump" type="button">切り札を使う</button>
-        </div>
-
-        <!-- direct answer -->
-        <div class="panel guess-panel" id="guess-panel">
-          <div class="turn-head">
-            <h2>数字を当てる（回答）</h2>
-            <p class="turn-note">回答権 あと <strong id="guess-left">3</strong> 回 <span class="guess-dots" id="guess-dots">●●●</span></p>
-          </div>
-          <p class="g-note">分かった時点でいつでも宣言できます。当たれば即勝ち。外すと回答権を1回消費し、その数字は候補から外れます。3回外したら敗北です。候補が40個以下なら、下の候補をタップしても入力できます。</p>
-          <div class="guess-row">
-            <input id="guess-input" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="1〜1000" />
-            <button class="btn btn-guess" id="btn-guess" type="button">回答する</button>
-          </div>
-          <p class="hidden" id="guess-warn" style="color:var(--warn);font-weight:700;font-size:.85rem;margin:8px 0 0;"></p>
-        </div>
-
-        <!-- choice selection -->
+        <!-- choice selection: questions come first, biggest on the screen -->
         <div class="panel" id="choice-panel">
           <div class="turn-head">
             <h2 id="turn-title">質問 1 ― どれで聞く？</h2>
             <p class="turn-note">タップで決定。答えは自動で返ります</p>
           </div>
           <div class="choice-list" id="choice-list"></div>
+        </div>
+
+        <div class="panel cand-panel hidden" id="cand-panel">
+          <h2>残っている候補</h2>
+          <div class="cand-grid" id="cand-grid"></div>
+        </div>
+
+        <!-- bottom operation area: trump on the left, answer on the right -->
+        <div class="bottom-ops" id="bottom-ops">
+          <div class="trump-banner" id="trump-banner">
+            <div class="tb-text" id="trump-text"><strong>切り札あり</strong>：自作質問をあと1回作れます。ここぞという場面で。</div>
+            <button class="btn btn-trump" id="btn-open-trump" type="button">切り札を使う</button>
+          </div>
+
+          <!-- direct answer -->
+          <div class="panel guess-panel" id="guess-panel">
+            <div class="turn-head">
+              <h2>数字を当てる（回答）</h2>
+              <p class="turn-note">回答権 あと <strong id="guess-left">3</strong> 回 <span class="guess-dots" id="guess-dots">●●●</span></p>
+            </div>
+            <p class="g-note">分かった時点でいつでも宣言できます。当たれば即勝ち。外すと回答権を1回消費し、その数字は候補から外れます。3回外したら敗北です。候補が40個以下なら、上の候補をタップしても入力できます。</p>
+            <div class="guess-row">
+              <input id="guess-input" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="1〜1000" />
+              <button class="btn btn-guess" id="btn-guess" type="button">回答する</button>
+            </div>
+            <p class="hidden" id="guess-warn" style="color:var(--warn);font-weight:700;font-size:.85rem;margin:8px 0 0;"></p>
+          </div>
         </div>
 
         <!-- trump builder -->
@@ -635,11 +717,6 @@
           <button class="btn btn-ghost" id="btn-restart" type="button">最初からやり直す</button>
         </div>
 
-        <div class="panel cand-panel hidden" id="cand-panel">
-          <h2>残っている候補</h2>
-          <div class="cand-grid" id="cand-grid"></div>
-        </div>
-
         <details class="panel history hidden" id="history-panel">
           <summary>質問の記録（タップで開く）</summary>
           <ol id="history-list"></ol>
@@ -655,7 +732,7 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.6 ― 疑似IQ（エンタメ指標）対応 ・ 表示整理版</footer>
+      <footer>数字当てバトル v2.7 ― レイアウト刷新（質問優先・下部操作エリア）＆テーマカラー対応</footer>
     </main>
 
     <script>
@@ -1474,11 +1551,15 @@
             $("btn-open-trump").disabled = false;
           }
 
-          // answer-rights display
+          // answer-rights display (bottom answer panel + top status row)
           $("guess-left").textContent = state.guessesLeft;
           var gd = "";
           for (var gi = 0; gi < 3; gi++) gd += gi < state.guessesLeft ? "●" : "○";
           $("guess-dots").textContent = gd;
+          var sgEl = $("stat-guess");
+          if (sgEl) sgEl.textContent = state.guessesLeft;
+          var sgdEl = $("stat-guess-dots");
+          if (sgdEl) sgdEl.textContent = gd;
 
           $("turn-title").textContent = "質問 " + qNo + " ― どれで聞く？";
 
@@ -1594,6 +1675,8 @@
         function openTrump() {
           if (state.trumpUsed) return;
           $("choice-panel").classList.add("hidden");
+          $("cand-panel").classList.add("hidden");
+          $("bottom-ops").classList.add("hidden");
           $("trump-banner").classList.add("hidden");
           $("guess-panel").classList.add("hidden");
           $("trump-panel").classList.remove("hidden");
@@ -1602,6 +1685,7 @@
         function closeTrump() {
           $("trump-panel").classList.add("hidden");
           $("choice-panel").classList.remove("hidden");
+          $("bottom-ops").classList.remove("hidden");
           $("trump-banner").classList.remove("hidden");
           $("guess-panel").classList.remove("hidden");
         }
@@ -1828,6 +1912,33 @@
         $("btn-gh-export").addEventListener("click", ghShowExport);
         $("btn-gh-copy").addEventListener("click", ghCopyExport);
         $("btn-gh-import").addEventListener("click", ghImport);
+
+        /* ---------- theme color: picker on the home screen, saved on this device ---------- */
+        var THEME_KEY = "suuji-ate-theme";
+        var THEME_NAMES = ["green", "blue", "purple", "orange", "mono"];
+        function applyTheme(name, save) {
+          if (THEME_NAMES.indexOf(name) < 0) name = "green";
+          document.documentElement.setAttribute("data-theme", name);
+          var opts = document.querySelectorAll("[data-theme-opt]");
+          for (var ti = 0; ti < opts.length; ti++) {
+            var on = opts[ti].getAttribute("data-theme-opt") === name;
+            opts[ti].classList.toggle("selected", on);
+            opts[ti].setAttribute("aria-pressed", on ? "true" : "false");
+          }
+          if (save) { try { localStorage.setItem(THEME_KEY, name); } catch (e) {} }
+        }
+        function themeInit() {
+          var saved = "green";
+          try { saved = localStorage.getItem(THEME_KEY) || "green"; } catch (e) {}
+          applyTheme(saved, false);
+          var opts = document.querySelectorAll("[data-theme-opt]");
+          for (var ti = 0; ti < opts.length; ti++) {
+            (function (el) {
+              el.addEventListener("click", function () { applyTheme(el.getAttribute("data-theme-opt"), true); });
+            })(opts[ti]);
+          }
+        }
+        themeInit();
         renderCareer();
         ghInit();
       })();
