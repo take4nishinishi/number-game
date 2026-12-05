@@ -1,0 +1,1650 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>数字当てバトル ― 3択＋切り札で当てる</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;500;700;800&family=Zen+Old+Mincho:wght@700;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2.25rem; }
+
+      :root {
+        --bg: #eef1ee;
+        --bg-panel: #ffffff;
+        --bg-soft: #e3eae4;
+        --ink: #1c2420;
+        --ink-sub: #55615a;
+        --line: #cfd8d1;
+        --accent: #14665a;
+        --accent-ink: #ffffff;
+        --accent-soft: #d9ebe6;
+        --yes: #14665a;
+        --no: #8a4b12;
+        --no-soft: #f6e8d8;
+        --range: #14665a;
+        --div: #b3540e;
+        --digit: #2f5597;
+        --sum: #6d4fa1;
+        --trump: #a12622;
+        --warn: #a12622;
+        --gold: #8a6d1a;
+        --shadow: 0 2px 10px rgba(28, 36, 32, .08);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141816;
+          --bg-panel: #1f2622;
+          --bg-soft: #2a332e;
+          --ink: #e9efeb;
+          --ink-sub: #a7b3ab;
+          --line: #3a453f;
+          --accent: #3fae9c;
+          --accent-ink: #0d1512;
+          --accent-soft: #27443e;
+          --yes: #3fae9c;
+          --no: #e0a458;
+          --no-soft: #40351f;
+          --range: #3fae9c;
+          --div: #e08b45;
+          --digit: #7ea4e0;
+          --sum: #b49ae0;
+          --trump: #ef8a84;
+          --warn: #ef8a84;
+          --gold: #d3b34e;
+          --shadow: 0 2px 10px rgba(0, 0, 0, .35);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+        line-height: 1.65;
+      }
+      main { max-width: 640px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      h1 {
+        font-family: "Zen Old Mincho", "Hiragino Mincho ProN", serif;
+        font-weight: 900;
+        font-size: 1.9rem;
+        line-height: 1.3;
+        margin: 8px 0 6px;
+        letter-spacing: .02em;
+      }
+      .lead { color: var(--ink-sub); margin: 0 0 18px; font-size: .98rem; }
+      .lead strong { color: var(--ink); }
+
+      .panel {
+        background: var(--bg-panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 18px;
+        margin-bottom: 16px;
+      }
+
+      /* ---------- start screen ---------- */
+      .howto { margin: 0 0 4px; padding-left: 1.3em; }
+      .howto li { margin-bottom: 6px; }
+      .example { margin-top: 14px; }
+      .example-row { margin-bottom: 12px; }
+      .example-row .ex-q { font-weight: 700; font-size: .95rem; margin-bottom: 4px; }
+      .example-row .ex-note { font-size: .82rem; color: var(--ink-sub); }
+
+      .splitbar { display: flex; height: 26px; border-radius: 7px; overflow: hidden; border: 1px solid var(--line); font-size: .78rem; font-weight: 700; }
+      .splitbar .seg-yes { background: var(--accent-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+      .splitbar .seg-no { background: var(--no-soft); color: var(--ink); display: flex; align-items: center; justify-content: center; min-width: 0; white-space: nowrap; overflow: hidden; }
+
+      .rules { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+      .rules h2 { font-size: .95rem; margin: 0 0 6px; }
+      .rules ol, .rules ul { margin: 0; padding-left: 1.4em; font-size: .88rem; }
+      .rules li { margin-bottom: 4px; }
+      .rules p { font-size: .85rem; margin: 8px 0 0; }
+
+      .btn {
+        font: inherit; font-weight: 800; cursor: pointer;
+        border-radius: 12px; border: 2px solid transparent;
+        padding: 10px 18px; min-height: 52px;
+        transition: transform .08s ease, background .15s ease, border-color .15s ease;
+      }
+      .btn:active { transform: scale(.98); }
+      .btn:disabled { opacity: .45; cursor: default; }
+      .btn:disabled:active { transform: none; }
+      .btn-primary { background: var(--accent); color: var(--accent-ink); width: 100%; font-size: 1.15rem; margin-top: 16px; }
+      .btn-ghost { background: transparent; color: var(--ink-sub); border-color: var(--line); font-size: .85rem; min-height: 40px; padding: 6px 12px; }
+      @media (prefers-reduced-motion: reduce) { .btn { transition: none; } }
+
+      /* ---------- game screen ---------- */
+      .status-row { display: flex; gap: 10px; margin-bottom: 14px; }
+      .stat {
+        flex: 1; background: var(--bg-panel); border: 1px solid var(--line);
+        border-radius: 12px; padding: 10px 8px; text-align: center; box-shadow: var(--shadow);
+        min-width: 0;
+      }
+      .stat .stat-num { font-size: 1.5rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+      .stat .stat-num small { font-size: .95rem; color: var(--ink-sub); }
+      .stat .stat-label { font-size: .72rem; color: var(--ink-sub); font-weight: 700; }
+      .stat.score .stat-num { color: var(--accent); }
+      .qdots { display: flex; gap: 4px; justify-content: center; margin-top: 5px; flex-wrap: wrap; }
+      .qdots span { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+      .qdots span.done { background: var(--accent); }
+      .qdots span.now { background: var(--gold); box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 4px var(--gold); }
+
+      .shrink-wrap { margin: 2px 0 14px; }
+      .shrink-label { display: flex; justify-content: space-between; font-size: .78rem; color: var(--ink-sub); font-weight: 700; margin-bottom: 4px; }
+      .shrink { height: 12px; background: var(--bg-soft); border-radius: 6px; overflow: hidden; border: 1px solid var(--line); }
+      .shrink .fill { height: 100%; background: var(--accent); border-radius: 6px; transition: width .45s ease; }
+      @media (prefers-reduced-motion: reduce) { .shrink .fill { transition: none; } }
+
+      .turn-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+      .turn-head h2 { font-size: 1.15rem; margin: 0; }
+      .turn-head .turn-note { font-size: .82rem; color: var(--ink-sub); margin: 0; }
+
+      /* choice cards */
+      .choice-list { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+      .choice-card {
+        font: inherit; text-align: left; width: 100%; cursor: pointer;
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 14px;
+        padding: 14px 16px; color: var(--ink);
+        transition: border-color .15s ease, transform .08s ease;
+      }
+      .choice-card:hover, .choice-card:focus-visible { border-color: var(--accent); }
+      .choice-card:active { transform: scale(.99); }
+      @media (prefers-reduced-motion: reduce) { .choice-card { transition: none; } }
+      .choice-card .c-text { font-size: 1.22rem; font-weight: 800; line-height: 1.45; margin: 0 0 10px; display: block; }
+      .badge {
+        display: inline-block; font-size: .78rem; font-weight: 800; color: #fff;
+        border-radius: 6px; padding: 2px 10px; margin-bottom: 8px; min-height: 28px; line-height: 24px;
+      }
+      .badge.g-range { background: var(--range); }
+      .badge.g-div { background: var(--div); }
+      .badge.g-digit { background: var(--digit); }
+      .badge.g-sum { background: var(--sum); }
+      .badge.g-trump { background: var(--trump); }
+      @media (prefers-color-scheme: dark) { .badge { color: #10140f; } .badge.g-digit { color: #0d1420; } .badge.g-sum { color: #17102a; } }
+      .split-caption { font-size: .78rem; font-weight: 700; color: var(--ink-sub); margin: 0 0 5px; }
+      .split-legend { display: flex; justify-content: space-between; font-size: .82rem; font-weight: 700; margin-top: 5px; font-variant-numeric: tabular-nums; }
+
+      /* trump */
+      .trump-banner {
+        display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+        background: var(--bg-panel); border: 2px dashed var(--trump); border-radius: 14px;
+        padding: 12px 16px; margin-bottom: 16px; box-shadow: var(--shadow);
+      }
+      .trump-banner.used { border-style: solid; border-color: var(--line); opacity: .65; }
+      .trump-banner .tb-text { flex: 1; min-width: 200px; font-size: .9rem; }
+      .trump-banner .tb-text strong { color: var(--trump); }
+      .trump-banner.used .tb-text strong { color: var(--ink-sub); }
+      .btn-trump { background: var(--trump); color: #fff; min-height: 48px; font-size: 1rem; }
+      @media (prefers-color-scheme: dark) { .btn-trump { color: #1a0d0d; } }
+
+      .builder h2 { font-size: 1.1rem; margin: 0 0 4px; }
+      .builder .b-note { font-size: .85rem; color: var(--ink-sub); margin: 0 0 12px; }
+      .form-grid { display: flex; flex-direction: column; gap: 12px; }
+      .form-field label { display: block; font-size: .8rem; font-weight: 800; color: var(--ink-sub); margin-bottom: 4px; }
+      .form-field select, .form-field input {
+        font: inherit; font-weight: 700; color: var(--ink);
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
+        padding: 8px 12px; width: 100%; min-height: 48px;
+      }
+      .form-field select:focus, .form-field input:focus { border-color: var(--accent); outline: none; }
+      .builder-preview { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; margin-top: 14px; }
+      .builder-preview .bp-q { font-size: 1.15rem; font-weight: 800; margin: 0 0 10px; line-height: 1.45; }
+      .builder-preview .bp-warn { font-size: .85rem; color: var(--warn); font-weight: 700; margin: 8px 0 0; }
+      .builder-actions { display: flex; gap: 12px; margin-top: 14px; }
+      .builder-actions .btn { flex: 1; }
+      .btn-fire { background: var(--trump); color: #fff; font-size: 1.05rem; }
+      @media (prefers-color-scheme: dark) { .btn-fire { color: #1a0d0d; } }
+
+      /* answer flash */
+      .flash { border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-weight: 700; font-size: .95rem; border: 1px solid var(--line); background: var(--bg-panel); box-shadow: var(--shadow); }
+      .flash .f-ans { font-size: 1.15rem; font-weight: 800; }
+      .flash .f-pts { color: var(--accent); font-weight: 800; }
+
+      .sub-actions { display: flex; gap: 8px; margin: 4px 0 16px; }
+
+      /* candidates preview */
+      .cand-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .cand-grid .n {
+        border: 1px solid var(--line); background: var(--bg-soft); border-radius: 8px;
+        padding: 4px 9px; font-weight: 700; font-variant-numeric: tabular-nums; font-size: .9rem;
+        min-height: 36px; display: inline-flex; align-items: center;
+      }
+      button.n { cursor: pointer; font: inherit; background: var(--bg-panel); color: var(--ink); }
+      button.n:hover { border-color: var(--accent); }
+
+      /* history */
+      .history h2, .cand-panel h2 { font-size: .95rem; margin: 0 0 8px; }
+      .history ol { list-style: none; margin: 0; padding: 0; }
+      .history li {
+        display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+        padding: 8px 0; border-bottom: 1px dashed var(--line); font-size: .9rem;
+      }
+      .history li:last-child { border-bottom: none; }
+      .h-tag { font-size: .7rem; font-weight: 800; color: #fff; border-radius: 5px; padding: 1px 7px; white-space: nowrap; }
+      @media (prefers-color-scheme: dark) { .h-tag { color: #10140f; } }
+      .h-tag.g-range { background: var(--range); }
+      .h-tag.g-div { background: var(--div); }
+      .h-tag.g-digit { background: var(--digit); }
+      .h-tag.g-sum { background: var(--sum); }
+      .h-tag.g-trump { background: var(--trump); }
+      .h-ans { font-weight: 800; }
+      .h-pts { font-weight: 800; color: var(--accent); white-space: nowrap; }
+      .h-count { margin-left: auto; color: var(--ink-sub); font-size: .8rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+      /* result */
+      .verdict { text-align: center; }
+      .verdict .big-num {
+        font-family: "Zen Old Mincho", serif; font-weight: 900;
+        font-size: 4.2rem; line-height: 1.15; margin: 6px 0; font-variant-numeric: tabular-nums;
+      }
+      .verdict h2 { margin: 4px 0 8px; font-size: 1.35rem; }
+      .verdict p { color: var(--ink-sub); margin: 6px 0; }
+      .verdict p strong { color: var(--ink); }
+      .verdict .btn-row { display: flex; gap: 12px; margin-top: 16px; }
+      .verdict .btn-row .btn { flex: 1; }
+      .score-box { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0 4px; text-align: left; font-size: .92rem; }
+      .score-box .sb-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+      .score-box .sb-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 800; font-size: 1.05rem; }
+      .score-box .sb-row.total .sb-val { color: var(--accent); }
+      .q-num { font-size: .85rem; font-weight: 800; color: var(--ink-sub); margin: 0; }
+
+      /* guess (direct answer) */
+      .guess-panel { border-top: 6px solid var(--gold); }
+      .guess-panel h2 { font-size: 1.1rem; margin: 0; }
+      .guess-panel .g-note { font-size: .85rem; color: var(--ink-sub); margin: 6px 0 12px; }
+      .guess-row { display: flex; gap: 10px; }
+      .guess-row input {
+        flex: 1; min-width: 0; font: inherit; font-weight: 800; font-size: 1.2rem; color: var(--ink);
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
+        padding: 8px 12px; min-height: 52px;
+      }
+      .guess-row input:focus { border-color: var(--accent); outline: none; }
+      .btn-guess { background: var(--gold); color: #fff; min-height: 52px; font-size: 1.05rem; white-space: nowrap; }
+      @media (prefers-color-scheme: dark) { .btn-guess { color: #1c1607; } }
+      .guess-dots { letter-spacing: .15em; color: var(--gold); font-weight: 800; }
+      .h-tag.g-guess { background: var(--gold); }
+
+      /* ---------- career / rank ---------- */
+      .career-panel { border-top: 6px solid var(--gold); }
+      .career-head { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+      .rank-badge {
+        min-width: 92px; text-align: center; border-radius: 12px; padding: 10px 10px 8px;
+        font-weight: 800; line-height: 1.25; color: #fff; background: var(--ink-sub);
+      }
+      .rank-badge .rb-name { font-size: 1.15rem; display: block; }
+      .rank-badge .rb-tier { font-size: .7rem; opacity: .9; display: block; letter-spacing: .08em; }
+      .rank-badge.r0 { background: #6b7a70; } .rank-badge.r1 { background: #9a5b26; }
+      .rank-badge.r2 { background: #6f7d8c; } .rank-badge.r3 { background: #8a6d1a; }
+      .rank-badge.r4 { background: #2f7d8c; } .rank-badge.r5 { background: #2f5597; }
+      .rank-badge.r6 { background: #6d4fa1; } .rank-badge.r7 { background: #a12622; }
+      @media (prefers-color-scheme: dark) { .rank-badge { color: #10140f; } }
+      .career-main { flex: 1; min-width: 200px; }
+      .career-main .c-total { font-size: 1.6rem; font-weight: 800; line-height: 1.2; font-variant-numeric: tabular-nums; }
+      .career-main .c-total small { font-size: .85rem; color: var(--ink-sub); font-weight: 700; }
+      .career-main .c-sub { font-size: .85rem; color: var(--ink-sub); margin: 2px 0 0; }
+      .rank-progress { margin-top: 12px; }
+      .rank-progress .rp-label { display: flex; justify-content: space-between; gap: 8px; font-size: .78rem; font-weight: 700; color: var(--ink-sub); margin-bottom: 4px; flex-wrap: wrap; }
+      .rank-progress .rp-bar { height: 12px; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+      .rank-progress .rp-fill { height: 100%; background: var(--gold); border-radius: 6px; transition: width .45s ease; }
+      @media (prefers-reduced-motion: reduce) { .rank-progress .rp-fill { transition: none; } }
+      .rank-ladder { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+      .rank-ladder .rl-item { font-size: .75rem; font-weight: 700; border: 1px solid var(--line); background: var(--bg-soft); color: var(--ink-sub); border-radius: 999px; padding: 3px 10px; }
+      .rank-ladder .rl-item.current { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .rank-ladder .rl-item.done { color: var(--ink); }
+      .career-note { font-size: .78rem; color: var(--ink-sub); margin: 10px 0 0; }
+      .game-career-bar {
+        display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: center;
+        background: var(--bg-panel); border: 1px solid var(--line); border-radius: 12px;
+        padding: 8px 14px; margin-bottom: 10px; box-shadow: var(--shadow); font-size: .88rem; font-weight: 700;
+      }
+      .game-career-bar .gcb-rank { color: var(--accent); }
+      .rankup-box { background: var(--accent-soft); border-radius: 10px; padding: 12px 14px; margin: 14px 0 4px; text-align: center; font-weight: 800; }
+      .career-result { background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; margin: 10px 0 4px; text-align: left; font-size: .92rem; }
+      .career-result .sb-row { display: flex; justify-content: space-between; gap: 10px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+      .career-result .sb-row.total { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 8px; font-weight: 800; }
+
+      /* ---------- GitHub sync ---------- */
+      .gh-panel h2 { font-size: 1.05rem; margin: 0 0 4px; }
+      .gh-status { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px; font-size: .9rem; font-weight: 700; }
+      .gh-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--ink-sub); flex: none; }
+      .gh-dot.ok { background: var(--accent); }
+      .gh-dot.err { background: var(--warn); }
+      .gh-dot.busy { background: var(--gold); }
+      .gh-setup { margin-top: 12px; background: var(--bg-soft); border-radius: 10px; padding: 12px 14px; }
+      .gh-setup ol { margin: 0; padding-left: 1.4em; font-size: .85rem; }
+      .gh-setup li { margin-bottom: 5px; }
+      .gh-row { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+      .gh-row input {
+        flex: 1; min-width: 200px; font: inherit; font-weight: 700; color: var(--ink);
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
+        padding: 8px 12px; min-height: 48px;
+      }
+      .gh-row input:focus { border-color: var(--accent); outline: none; }
+      .btn-gh { background: var(--accent); color: var(--accent-ink); white-space: nowrap; }
+      .gh-msg { font-size: .85rem; margin: 10px 0 0; }
+      .gh-msg.err { color: var(--warn); font-weight: 700; }
+      .gh-links { font-size: .82rem; color: var(--ink-sub); margin-top: 10px; }
+      .gh-links a { color: var(--accent); font-weight: 700; }
+      .sync-note { font-size: .85rem; font-weight: 700; margin: 10px 0 0; text-align: left; }
+      .sync-note.err { color: var(--warn); }
+      .gh-manual { margin-top: 14px; border-top: 1px dashed var(--line); padding-top: 12px; }
+      .gh-manual h3 { font-size: .95rem; margin: 0 0 6px; }
+      .gh-manual p { font-size: .85rem; margin: 6px 0; }
+      .gh-manual textarea {
+        width: 100%; font: inherit; font-size: .8rem; color: var(--ink);
+        background: var(--bg-panel); border: 2px solid var(--line); border-radius: 10px;
+        padding: 8px 10px; min-height: 92px; margin-top: 6px;
+      }
+      .gh-manual textarea:focus { border-color: var(--accent); outline: none; }
+
+      .hidden { display: none !important; }
+      footer { text-align: center; color: var(--ink-sub); font-size: .75rem; margin-top: 10px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <!-- ======== START ======== -->
+      <section id="screen-start">
+        <h1>数字当てバトル</h1>
+        <p class="lead">
+          コンピューターが <strong>1〜1000</strong> の数字を1つ、ランダムに決めました。
+          あなたは毎ターン出る <strong>3つの質問候補</strong> から1つを選んで候補を絞り、
+          <strong>10問以内</strong> にその数字を当ててください。答え（はい / いいえ）はコンピューターが自動で返します。
+          分かったら質問の途中でも <strong>「回答」</strong> で直接宣言できます（<strong>回答権は合計3回まで</strong>）。
+          選択肢は種類が豊富で、序盤は「奇数ですか？」「500以下ですか？」のようなアバウトな質問が中心ですが、
+          ゲームが進むと「各位の和は 8 ですか？」「7 で割ると余りは 3 ですか？」のような<strong>攻めた質問</strong>が混ざってきます。
+        </p>
+
+        <div class="panel career-panel" id="career-panel">
+          <div class="career-head">
+            <div class="rank-badge r0" id="career-badge"><span class="rb-tier">現在のランク</span><span class="rb-name" id="career-rank-name">ルーキー</span></div>
+            <div class="career-main">
+              <div class="c-total"><span id="career-total">0</span> <small>点（通算スコア）</small></div>
+              <p class="c-sub" id="career-sub">プレイ 0 回 ・ 勝利 0 回 ・ 最高スコア 0 点</p>
+            </div>
+          </div>
+          <div class="rank-progress">
+            <div class="rp-label"><span id="career-next-label">次のランク「ブロンズ」まで</span><span id="career-next-num">あと 3,000 点</span></div>
+            <div class="rp-bar"><div class="rp-fill" id="career-progress-fill" style="width:0%"></div></div>
+          </div>
+          <div class="rank-ladder" id="career-ladder"></div>
+          <p class="career-note">1人プレイのスコアがそのまま通算され、ランクが上がります。将来の対戦では、このランク帯が近い人同士でマッチングする想定です。下の「GitHub連携」を済ませると、通算はGitHubのリポジトリ（number-game-scores）に恒久保存され、ページを開くたびに自動で読み込まれます。未連携の間は、このページを開いている間だけの記録で、再読み込みするとリセットされます。</p>
+        </div>
+
+        <div class="panel gh-panel" id="gh-panel">
+          <h2>GitHub連携 ― スコアの恒久保存</h2>
+          <div class="gh-status"><span class="gh-dot" id="gh-dot"></span><span id="gh-status-text">未接続（このセッション限りの記録です）</span></div>
+          <div id="gh-setup">
+            <div class="gh-setup">
+              <ol>
+                <li>GitHubで <strong>fine-grained personal access token</strong> を作ります（対象はこのリポジトリだけ、権限は Contents の読み書きだけに絞った限定トークンです）</li>
+                <li>作ったトークンを下の入力欄に貼り付けて「接続する」を押します。<strong>トークンはこの端末の中にだけ保存され、チャットや外部には送られません</strong></li>
+                <li>接続できると、通算スコアが <strong>number-game-scores</strong> リポジトリの scores.json に、ゲームが終わるたび自動で保存されるようになります</li>
+              </ol>
+              <div class="gh-row">
+                <input id="gh-token" type="password" autocomplete="off" placeholder="github_pat_…" aria-label="GitHubアクセストークン" />
+                <button class="btn btn-gh" id="btn-gh-connect" type="button">接続する</button>
+              </div>
+              <p class="gh-msg err hidden" id="gh-msg"></p>
+            </div>
+            <p class="gh-links">トークン作成： <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHubのトークン作成ページ</a>（Repository access は「Only select repositories」→ <strong>number-game-scores</strong> を選択、Permissions は <strong>Contents → Read and write</strong>）<br />保存先リポジトリ： <a href="https://github.com/take4nishinishi/number-game-scores" target="_blank" rel="noopener">take4nishinishi/number-game-scores</a></p>
+          </div>
+          <div id="gh-connected" class="hidden">
+            <p class="gh-msg" id="gh-saved-line">最終保存： ―</p>
+            <div class="gh-row">
+              <button class="btn btn-ghost" id="btn-gh-sync" type="button" style="min-height:48px;">GitHubから再読み込み</button>
+              <button class="btn btn-ghost" id="btn-gh-disconnect" type="button" style="min-height:48px;">連携を解除（この端末のトークンを消す）</button>
+            </div>
+          </div>
+          <div class="gh-manual" id="gh-manual">
+            <h3>手動で保存・読み込み（直接つながらない場合）</h3>
+            <p>このゲームを表示している環境によっては、GitHubのAPIへの直接通信がブロックされ、「Failed to fetch」と出て自動保存が使えないことがあります（トークンの問題ではありません）。その場合は、GitHubのWeb画面で scores.json を直接編集すれば、同じリポジトリに恒久保存できます。</p>
+            <p><strong>保存：</strong>「現在の記録を表示」を押して内容をコピーし、<a href="https://github.com/take4nishinishi/number-game-scores" target="_blank" rel="noopener">リポジトリ</a>で scores.json を開いて、鉛筆マーク（Edit file）から全文を貼り替えてコミットしてください。</p>
+            <textarea id="gh-export" readonly aria-label="現在の記録（scores.jsonの内容）" placeholder="「現在の記録を表示」を押すと、ここに scores.json の内容が出ます"></textarea>
+            <div class="gh-row">
+              <button class="btn btn-ghost" id="btn-gh-export" type="button" style="min-height:48px;">現在の記録を表示</button>
+              <button class="btn btn-ghost" id="btn-gh-copy" type="button" style="min-height:48px;">コピーする</button>
+            </div>
+            <p><strong>読み込み：</strong>GitHub上の scores.json の内容を全文コピーして下に貼り、「取り込む」を押すと通算に反映されます（端末側とGitHub側で大きい方の記録が残るようマージします）。</p>
+            <textarea id="gh-import" aria-label="取り込む scores.json の内容" placeholder="GitHubの scores.json の内容をここに貼り付け"></textarea>
+            <div class="gh-row">
+              <button class="btn btn-ghost" id="btn-gh-import" type="button" style="min-height:48px;">取り込む</button>
+            </div>
+            <p class="gh-msg hidden" id="gh-manual-msg"></p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <ol class="howto">
+            <li>コンピューターが秘密の数字を1つ決める（あなたは思い浮かべなくてOK）</li>
+            <li>毎ターン、タイプの違う質問候補が<strong>3つ</strong>出るので、1つタップして選ぶ</li>
+            <li>選んだ質問への答えは自動で返ってきて、残り候補がその分だけ減る</li>
+            <li>数字が分かったら、いつでも<strong>「回答」</strong>で直接宣言できる。当たれば勝ち。<strong>回答権は合計3回まで</strong>で、外すと1回消費してその数字は候補から外れ、3回外すとその時点で敗北になる</li>
+          </ol>
+
+          <div class="example">
+            <div class="example-row">
+              <div class="ex-q">質問の例①「その数字は 500 以上ですか？」（範囲）</div>
+              <div class="splitbar"><div class="seg-yes" style="width:50%">はい 500個</div><div class="seg-no" style="width:50%">いいえ 500個</div></div>
+              <div class="ex-note">→ どちらの答えでも候補は半分になる、堅実な質問</div>
+            </div>
+            <div class="example-row">
+              <div class="ex-q">質問の例②「その数字は3で割り切れますか？」（割り算）</div>
+              <div class="splitbar"><div class="seg-yes" style="width:33.3%">はい 333個</div><div class="seg-no" style="width:66.7%">いいえ 667個</div></div>
+              <div class="ex-note">→ 「はい」なら一気に約1/3まで減る代わり、「いいえ」だと2/3が残る。質問ごとに絞り幅が違うので、どれを選ぶかが腕の見せどころ</div>
+            </div>
+            <div class="example-row">
+              <div class="ex-q">質問の例③「その数字の各位の和は 8 ですか？」（各位の和・終盤向け）</div>
+              <div class="splitbar"><div class="seg-yes" style="width:12%">はい 45個</div><div class="seg-no" style="width:88%">いいえ 955個</div></div>
+              <div class="ex-note">→ 終盤に出てくる攻めた質問の例。「はい」なら45個まで一気に絞れる代わり、外すとほぼ減らない</div>
+            </div>
+          </div>
+
+          <div class="rules">
+            <h2>切り札：自作質問（1ゲームに1回だけ）</h2>
+            <p style="margin-top:0;">「対象（数字全体 / 一の位 / 十の位 / 百の位 / 各位の和）」×「条件（○で割り切れる / ○以上 / ○以下 / ○と等しい / 偶数 / 奇数）」×「数値」を組み合わせて、自分の質問を1回だけ作れます。うまく作れば一気に絞れますが、外すとほとんど絞れない、ハイリスク・ハイリターンの一手です。たとえば「対象＝各位の和、条件＝○と等しい、数値＝8」と組めば、<strong>「3つの数字を足したら8ですか？」</strong>という質問がそのまま作れます。</p>
+          </div>
+
+          <div class="rules">
+            <h2>スコアの決まり方</h2>
+            <ol>
+              <li><strong>絞り点</strong>：質問ごとに「実際にどれだけ絞れたか」で加点。<strong>log2（絞る前 ÷ 絞った後）× 100点</strong>。半分に絞れれば100点、1/3なら約158点、ほとんど絞れなければほぼ0点</li>
+              <li><strong>正解ボーナス</strong>：回答で当てると <strong>500点 ＋（10 − 使った質問数）× 300点 ＋ 残り回答権 × 100点</strong>。質問0回・最初の一発で当てれば最高得点になる</li>
+              <li>勝敗は「回答」で決まる。候補を1つに絞り切っても、回答で宣言しないと勝ちにはならない</li>
+            </ol>
+            <p>絞り点は「実際に絞れた分」だけしか入らないので、絞れない質問を繰り返しても点は稼げません。少ない質問で大きく絞るのが高得点への道です。</p>
+          </div>
+
+          <div class="rules">
+            <h2>通算スコアとランク（1人用に先行実装）</h2>
+            <ol>
+              <li>ゲームが終わるたびに、そのゲームの<strong>最終スコアが通算スコアに加算</strong>されます（負けても絞り点は加算されます）</li>
+              <li>通算スコアでランクが決まります：<strong>ルーキー → ブロンズ → シルバー → ゴールド → プラチナ → ダイヤモンド → マスター → グランドマスター</strong></li>
+              <li>将来の対戦モードでは、このランク帯が近い人同士でマッチングする想定です。まずは1人プレイで通算を貯めて、ランクを上げてください</li>
+              <li>GitHub連携をすると、通算はリポジトリ「number-game-scores」に<strong>恒久保存</strong>され、次回開いたときに続きから遊べます（未連携の場合は、このページを開いている間だけの記録です）</li>
+            </ol>
+          </div>
+
+          <button class="btn btn-primary" id="btn-start" type="button">ゲームスタート（数字を決めてもらう）</button>
+        </div>
+      </section>
+
+      <!-- ======== GAME ======== -->
+      <section id="screen-game" class="hidden">
+        <div class="game-career-bar">
+          <span>ランク <span class="gcb-rank" id="game-rank-name">ルーキー</span></span>
+          <span>通算 <span id="game-career-total">0</span> 点 ・ <span id="game-career-games">0</span> 戦</span>
+        </div>
+        <div class="status-row">
+          <div class="stat">
+            <div class="stat-num"><span id="stat-q">1</span><small> / 10</small></div>
+            <div class="stat-label">質問</div>
+            <div class="qdots" id="qdots"></div>
+          </div>
+          <div class="stat">
+            <div class="stat-num" id="stat-cand">1000</div>
+            <div class="stat-label">残りの候補（個）</div>
+          </div>
+          <div class="stat score">
+            <div class="stat-num" id="stat-score">0</div>
+            <div class="stat-label">スコア（点）</div>
+          </div>
+        </div>
+
+        <div class="shrink-wrap">
+          <div class="shrink-label"><span>1000個から絞り込み中</span><span id="shrink-pct">1000 / 1000 個</span></div>
+          <div class="shrink"><div class="fill" id="shrink-fill" style="width:100%"></div></div>
+        </div>
+
+        <div class="flash hidden" id="flash"></div>
+
+        <div class="trump-banner" id="trump-banner">
+          <div class="tb-text" id="trump-text"><strong>切り札あり</strong>：自作質問をあと1回作れます。ここぞという場面で。</div>
+          <button class="btn btn-trump" id="btn-open-trump" type="button">切り札を使う</button>
+        </div>
+
+        <!-- direct answer -->
+        <div class="panel guess-panel" id="guess-panel">
+          <div class="turn-head">
+            <h2>数字を当てる（回答）</h2>
+            <p class="turn-note">回答権 あと <strong id="guess-left">3</strong> 回 <span class="guess-dots" id="guess-dots">●●●</span></p>
+          </div>
+          <p class="g-note">分かった時点でいつでも宣言できます。当たれば即勝ち。外すと回答権を1回消費し、その数字は候補から外れます。3回外したら敗北です。候補が40個以下なら、下の候補をタップしても入力できます。</p>
+          <div class="guess-row">
+            <input id="guess-input" type="number" inputmode="numeric" min="1" max="1000" step="1" placeholder="1〜1000" />
+            <button class="btn btn-guess" id="btn-guess" type="button">回答する</button>
+          </div>
+          <p class="hidden" id="guess-warn" style="color:var(--warn);font-weight:700;font-size:.85rem;margin:8px 0 0;"></p>
+        </div>
+
+        <!-- choice selection -->
+        <div class="panel" id="choice-panel">
+          <div class="turn-head">
+            <h2 id="turn-title">質問 1 ― どれで聞く？</h2>
+            <p class="turn-note">タップで決定。答えは自動で返ります</p>
+          </div>
+          <div class="choice-list" id="choice-list"></div>
+        </div>
+
+        <!-- trump builder -->
+        <div class="panel builder hidden" id="trump-panel">
+          <h2>切り札：自作質問を作る</h2>
+          <p class="b-note">部品を組み合わせると、下に質問文と絞り込みプレビューが出ます。確定すると1ターン消費します（キャンセルは無料）。例：「各位の和」×「○と等しい」×「8」→「3つの数字を足したら8ですか？」と同じ質問になります。</p>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="t-target">対象</label>
+              <select id="t-target">
+                <option value="num">数字全体</option>
+                <option value="ones">一の位</option>
+                <option value="tens">十の位</option>
+                <option value="hundreds">百の位</option>
+                <option value="sum">各位の和</option>
+              </select>
+            </div>
+            <div class="form-field">
+              <label for="t-cond">条件</label>
+              <select id="t-cond">
+                <option value="div">○で割り切れる</option>
+                <option value="ge">○以上</option>
+                <option value="le">○以下</option>
+                <option value="eq">○と等しい</option>
+                <option value="even">偶数である</option>
+                <option value="odd">奇数である</option>
+              </select>
+            </div>
+            <div class="form-field" id="t-num-wrap">
+              <label for="t-num">数値（○の部分）</label>
+              <input id="t-num" type="number" inputmode="numeric" min="1" max="999" step="1" value="7" />
+            </div>
+          </div>
+          <div class="builder-preview">
+            <p class="bp-q" id="t-preview-q">…</p>
+            <p class="split-caption">いまの候補で計算した絞り込み</p>
+            <div class="splitbar">
+              <div class="seg-yes" id="t-seg-yes">はい</div>
+              <div class="seg-no" id="t-seg-no">いいえ</div>
+            </div>
+            <div class="split-legend"><span id="t-legend-yes"></span><span id="t-legend-no"></span></div>
+            <p class="bp-warn hidden" id="t-warn"></p>
+          </div>
+          <div class="builder-actions">
+            <button class="btn btn-ghost" id="btn-trump-cancel" type="button" style="min-height:52px;">やめる</button>
+            <button class="btn btn-fire" id="btn-trump-fire" type="button">この質問で確定する</button>
+          </div>
+        </div>
+
+        <div class="sub-actions">
+          <button class="btn btn-ghost" id="btn-restart" type="button">最初からやり直す</button>
+        </div>
+
+        <div class="panel cand-panel hidden" id="cand-panel">
+          <h2>残っている候補</h2>
+          <div class="cand-grid" id="cand-grid"></div>
+        </div>
+
+        <div class="panel history hidden" id="history-panel">
+          <h2>質問の記録</h2>
+          <ol id="history-list"></ol>
+        </div>
+      </section>
+
+      <!-- ======== RESULT ======== -->
+      <section id="screen-result" class="hidden">
+        <div class="panel verdict" id="verdict-panel"></div>
+        <div class="panel history">
+          <h2>質問の記録</h2>
+          <ol id="result-history-list"></ol>
+        </div>
+      </section>
+
+      <footer>数字当てバトル v2.4 ― GitHub連携によるスコア恒久保存対応（手動同期つき）</footer>
+    </main>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var MAX_Q = 10;
+        var GENRE_LABEL = { range: "範囲", div: "割り算", digit: "桁", sum: "各位の和", trump: "切り札", guess: "回答" };
+
+        var state = null;
+
+        /* ---------- career: cumulative score & rank (solo, in-session) ---------- */
+        var RANKS = [
+          { name: "ルーキー", min: 0 },
+          { name: "ブロンズ", min: 3000 },
+          { name: "シルバー", min: 8000 },
+          { name: "ゴールド", min: 15000 },
+          { name: "プラチナ", min: 25000 },
+          { name: "ダイヤモンド", min: 40000 },
+          { name: "マスター", min: 60000 },
+          { name: "グランドマスター", min: 90000 }
+        ];
+        var career = { total: 0, games: 0, wins: 0, best: 0 };
+
+        /* ---------- GitHub sync: permanent storage in number-game-scores/scores.json ---------- */
+        var GH_API = "https://api.github.com/repos/take4nishinishi/number-game-scores/contents/scores.json";
+        var GH_TOKEN_KEY = "suuji-ate-gh-token";
+        var gh = { token: "", sha: null, status: "idle", lastError: "", lastSavedAt: "", saving: false };
+
+        function b64encode(str) {
+          var bytes = new TextEncoder().encode(str);
+          var bin = "";
+          for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+          return btoa(bin);
+        }
+        function b64decode(b64) {
+          var bin = atob(String(b64).replace(/\s/g, ""));
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return new TextDecoder().decode(bytes);
+        }
+        var GH_NET_MSG = "GitHubへ通信できませんでした（Failed to fetch）。この表示環境からはGitHubのAPIへの直接通信がブロックされているためで、トークンの問題ではありません。お手数ですが、下の「手動で保存・読み込み」から、GitHubのWeb画面経由で保存してください";
+        function ghFriendlyErr(e) {
+          if (e && (e.name === "TypeError" || /failed to fetch|networkerror|load failed/i.test(String(e.message || "")))) return GH_NET_MSG;
+          return e && e.message ? e.message : "GitHubとの通信に失敗しました";
+        }
+        function ghErrText(status) {
+          if (status === 401) return "トークンが無効です（401）。トークンを作り直してください";
+          if (status === 403) return "権限が不足しています（403）。トークンの対象リポジトリと Contents 読み書き権限を確認してください";
+          if (status === 404) return "リポジトリまたは scores.json が見つかりません（404）";
+          if (status === 409 || status === 422) return "保存が競合しました。少し待ってからもう一度お試しください";
+          return "GitHubとの通信に失敗しました（" + status + "）";
+        }
+        function ghRequest(method, body) {
+          var opts = {
+            method: method,
+            headers: {
+              "Authorization": "Bearer " + gh.token,
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            }
+          };
+          if (body) {
+            opts.headers["Content-Type"] = "application/json";
+            opts.body = JSON.stringify(body);
+          }
+          return fetch(GH_API, opts).then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              return { status: res.status, data: data };
+            });
+          });
+        }
+        function ghDataFromCareer() {
+          return {
+            version: 1,
+            totalScore: career.total,
+            games: career.games,
+            wins: career.wins,
+            bestScore: career.best,
+            history: [],
+            updatedAt: new Date().toISOString()
+          };
+        }
+        // Merge remote and local records without losing progress on either side.
+        function ghMerge(remote) {
+          var r = {
+            total: Number(remote.totalScore) || 0,
+            games: Number(remote.games) || 0,
+            wins: Number(remote.wins) || 0,
+            best: Number(remote.bestScore) || 0
+          };
+          var merged = {
+            total: Math.max(career.total, r.total),
+            games: Math.max(career.games, r.games),
+            wins: Math.max(career.wins, r.wins),
+            best: Math.max(career.best, r.best)
+          };
+          var differs = merged.total !== r.total || merged.games !== r.games ||
+            merged.wins !== r.wins || merged.best !== r.best;
+          career = merged;
+          renderCareer();
+          return differs;
+        }
+        function ghLoad() {
+          if (!gh.token) return Promise.resolve(false);
+          gh.status = "saving";
+          renderGhStatus();
+          return ghRequest("GET").then(function (r) {
+            if (r.status !== 200) throw new Error(ghErrText(r.status));
+            gh.sha = r.data.sha || null;
+            var remote = JSON.parse(b64decode(r.data.content || ""));
+            if (remote.updatedAt) gh.lastSavedAt = remote.updatedAt;
+            var needPush = ghMerge(remote);
+            gh.status = "connected";
+            renderGhStatus();
+            if (needPush) ghSave();
+            return true;
+          }).catch(function (e) {
+            gh.status = "error";
+            gh.lastError = ghFriendlyErr(e);
+            renderGhStatus();
+            return false;
+          });
+        }
+        function ghSave() {
+          if (!gh.token || gh.saving) return;
+          gh.saving = true;
+          gh.status = "saving";
+          renderGhStatus();
+          var payload = ghDataFromCareer();
+          var body = {
+            message: "スコアを更新（通算 " + payload.totalScore + " 点 / " + payload.games + " 戦）",
+            content: b64encode(JSON.stringify(payload, null, 2) + "\n")
+          };
+          if (gh.sha) body.sha = gh.sha;
+          ghRequest("PUT", body).then(function (r) {
+            if (r.status !== 200 && r.status !== 201) throw new Error(ghErrText(r.status));
+            if (r.data && r.data.content && r.data.content.sha) gh.sha = r.data.content.sha;
+            gh.lastSavedAt = payload.updatedAt;
+            gh.status = "synced";
+            gh.saving = false;
+            renderGhStatus();
+          }).catch(function (e) {
+            gh.status = "error";
+            gh.lastError = ghFriendlyErr(e);
+            gh.saving = false;
+            renderGhStatus();
+            // One retry after refreshing the file SHA (covers edits from another device).
+            ghRequest("GET").then(function (r2) {
+              if (r2.status === 200 && r2.data.sha) {
+                gh.sha = r2.data.sha;
+                gh.status = "connected";
+                renderGhStatus();
+                ghSave();
+              }
+            }).catch(function () {});
+          });
+        }
+        function ghOnGameSettled() {
+          if (gh.token) ghSave();
+        }
+        function formatDateTime(iso) {
+          var d = new Date(iso);
+          if (isNaN(d.getTime())) return iso;
+          return d.toLocaleString("ja-JP");
+        }
+        function renderGhStatus() {
+          var dot = $("gh-dot");
+          if (!dot) return;
+          var txt = $("gh-status-text");
+          var connected = !!gh.token;
+          $("gh-setup").classList.toggle("hidden", connected);
+          $("gh-connected").classList.toggle("hidden", !connected);
+          dot.className = "gh-dot";
+          if (gh.status === "synced") { dot.classList.add("ok"); txt.textContent = "GitHub連携中（保存済み）"; }
+          else if (gh.status === "connected") { dot.classList.add("ok"); txt.textContent = "GitHub連携中"; }
+          else if (gh.status === "saving") { dot.classList.add("busy"); txt.textContent = "GitHubと通信中…"; }
+          else if (gh.status === "error") { dot.classList.add("err"); txt.textContent = "GitHub連携でエラー：" + gh.lastError; }
+          else if (connected) { dot.classList.add("busy"); txt.textContent = "GitHubから読み込み中…"; }
+          else { txt.textContent = "未接続（このセッション限りの記録です）"; }
+          var saved = $("gh-saved-line");
+          if (saved) saved.textContent = "最終保存：" + (gh.lastSavedAt ? formatDateTime(gh.lastSavedAt) : "―") + " ／ 保存先： take4nishinishi/number-game-scores の scores.json";
+          updateSyncNote();
+        }
+        function updateSyncNote() {
+          var el = $("sync-note");
+          if (!el) return;
+          el.className = "sync-note" + (gh.status === "error" ? " err" : "");
+          if (gh.status === "synced") el.textContent = "GitHubに保存しました。この通算は恒久保存されています。";
+          else if (gh.status === "saving") el.textContent = "GitHubに保存中…";
+          else if (gh.status === "error") el.textContent = "GitHubへの保存に失敗しました：" + gh.lastError + "（この端末の記録は残っています。タイトル画面の「手動で保存・読み込み」からも保存できます）";
+          else if (gh.token) el.textContent = "GitHub連携中：この結果は自動で保存されます。";
+          else el.textContent = "未接続のため、この結果はこのページを開いている間だけの記録です（タイトル画面でGitHub連携をすると恒久保存できます）。";
+        }
+        function ghConnect() {
+          var t = String($("gh-token").value || "").replace(/\s/g, "");
+          var msg = $("gh-msg");
+          if (!t) {
+            msg.textContent = "トークンを入力してください。";
+            msg.classList.remove("hidden");
+            return;
+          }
+          msg.classList.add("hidden");
+          gh.token = t;
+          gh.status = "saving";
+          renderGhStatus();
+          ghLoad().then(function (ok) {
+            if (ok) {
+              try { localStorage.setItem(GH_TOKEN_KEY, t); } catch (e) {}
+              $("gh-token").value = "";
+            } else {
+              gh.token = "";
+              gh.status = "idle";
+              var m = $("gh-msg");
+              m.textContent = "接続できませんでした：" + gh.lastError;
+              m.classList.remove("hidden");
+            }
+            renderGhStatus();
+          });
+        }
+        function ghDisconnect() {
+          try { localStorage.removeItem(GH_TOKEN_KEY); } catch (e) {}
+          gh.token = "";
+          gh.sha = null;
+          gh.status = "idle";
+          gh.lastError = "";
+          renderGhStatus();
+        }
+        /* ---------- manual sync: works even where direct API access is blocked ---------- */
+        function manualMsg(text, isErr) {
+          var m = $("gh-manual-msg");
+          if (!m) return;
+          m.textContent = text;
+          m.className = "gh-msg" + (isErr ? " err" : "");
+        }
+        function ghShowExport() {
+          var ta = $("gh-export");
+          if (ta) ta.value = JSON.stringify(ghDataFromCareer(), null, 2) + "\n";
+        }
+        function ghCopyExport() {
+          ghShowExport();
+          var ta = $("gh-export");
+          if (!ta) return;
+          function done(ok) {
+            manualMsg(ok ? "コピーしました。GitHubの scores.json 編集画面に貼り付けてコミットしてください。" :
+              "自動コピーできませんでした。テキスト全選択で手動コピーしてください。", !ok);
+          }
+          ta.focus();
+          ta.select();
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () {
+              var ok = false;
+              try { ok = document.execCommand("copy"); } catch (e) {}
+              done(ok);
+            });
+          } else {
+            var ok2 = false;
+            try { ok2 = document.execCommand("copy"); } catch (e) {}
+            done(ok2);
+          }
+        }
+        function ghImport() {
+          var raw = String(($("gh-import") || {}).value || "").trim();
+          if (!raw) { manualMsg("取り込む内容が空です。scores.json の内容を貼り付けてください。", true); return; }
+          var data = null;
+          try { data = JSON.parse(raw); } catch (e) {}
+          if (!data || typeof data !== "object" || (data.totalScore === undefined && data.games === undefined && data.wins === undefined)) {
+            manualMsg("scores.json の形式として読み取れませんでした。ファイルの全文をそのまま貼ってください。", true);
+            return;
+          }
+          ghMerge(data);
+          if (data.updatedAt) gh.lastSavedAt = data.updatedAt;
+          ghShowExport();
+          manualMsg("取り込みました。現在の通算： " + fmt(career.total) + " 点（" + career.games + " 戦 " + career.wins + " 勝）", false);
+        }
+        function ghInit() {
+          var t = "";
+          try { t = localStorage.getItem(GH_TOKEN_KEY) || ""; } catch (e) {}
+          if (t) {
+            gh.token = t;
+            renderGhStatus();
+            ghLoad();
+          } else {
+            renderGhStatus();
+          }
+        }
+
+        function rankIndexFor(total) {
+          var idx = 0;
+          for (var i = 0; i < RANKS.length; i++) if (total >= RANKS[i].min) idx = i;
+          return idx;
+        }
+        function fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+
+        function renderCareer() {
+          var idx = rankIndexFor(career.total);
+          var rank = RANKS[idx];
+          var badge = $("career-badge");
+          if (badge) {
+            badge.className = "rank-badge r" + idx;
+            $("career-rank-name").textContent = rank.name;
+            $("career-total").textContent = fmt(career.total);
+            $("career-sub").textContent = "プレイ " + career.games + " 回 ・ 勝利 " + career.wins + " 回 ・ 最高スコア " + fmt(career.best) + " 点";
+            var ladder = "";
+            for (var i = 0; i < RANKS.length; i++) {
+              var cls = i === idx ? "current" : (i < idx ? "done" : "");
+              ladder += '<span class="rl-item ' + cls + '">' + RANKS[i].name + "（" + fmt(RANKS[i].min) + "点〜）</span>";
+            }
+            $("career-ladder").innerHTML = ladder;
+            if (idx >= RANKS.length - 1) {
+              $("career-next-label").textContent = "最高ランクに到達しています";
+              $("career-next-num").textContent = "";
+              $("career-progress-fill").style.width = "100%";
+            } else {
+              var next = RANKS[idx + 1];
+              var span = next.min - rank.min;
+              var done = career.total - rank.min;
+              $("career-next-label").textContent = "次のランク「" + next.name + "」まで";
+              $("career-next-num").textContent = "あと " + fmt(next.min - career.total) + " 点";
+              $("career-progress-fill").style.width = Math.min(100, Math.round(done / span * 100)) + "%";
+            }
+          }
+          var gr = $("game-rank-name");
+          if (gr) {
+            gr.textContent = rank.name;
+            $("game-career-total").textContent = fmt(career.total);
+            $("game-career-games").textContent = career.games;
+          }
+        }
+
+        // Adds a finished game's score to the career total exactly once.
+        // Returns {beforeIdx, afterIdx} rank indices around the addition.
+        function settleCareer(earned, won) {
+          if (state.counted) return { beforeIdx: rankIndexFor(career.total), afterIdx: rankIndexFor(career.total) };
+          state.counted = true;
+          var beforeIdx = rankIndexFor(career.total);
+          career.total += earned;
+          career.games += 1;
+          if (won) career.wins += 1;
+          if (earned > career.best) career.best = earned;
+          var afterIdx = rankIndexFor(career.total);
+          renderCareer();
+          ghOnGameSettled();
+          return { beforeIdx: beforeIdx, afterIdx: afterIdx };
+        }
+
+        function careerResultHTML(earned, settled) {
+          var html = "";
+          if (settled.afterIdx > settled.beforeIdx) {
+            html += '<div class="rankup-box">ランクアップ！ 「' + RANKS[settled.beforeIdx].name + "」 → 「" + RANKS[settled.afterIdx].name + "」</div>";
+          }
+          html += '<div class="career-result">' +
+            '<div class="sb-row"><span>今回のスコア（通算に加算）</span><span>+' + fmt(earned) + " 点</span></div>" +
+            '<div class="sb-row"><span>現在のランク</span><span>' + RANKS[settled.afterIdx].name + "</span></div>" +
+            '<div class="sb-row total"><span>通算スコア</span><span>' + fmt(career.total) + " 点（" + career.games + " 戦 " + career.wins + " 勝）</span></div>";
+          if (settled.afterIdx < RANKS.length - 1) {
+            var next = RANKS[settled.afterIdx + 1];
+            html += '<div class="sb-row"><span>次のランク「' + next.name + "」まで</span><span>あと " + fmt(next.min - career.total) + " 点</span></div>";
+          } else {
+            html += '<div class="sb-row"><span>最高ランク到達中</span><span>グランドマスター</span></div>';
+          }
+          html += "</div>";
+          html += '<p class="sync-note" id="sync-note"></p>';
+          return html;
+        }
+
+        function freshState() {
+          var cands = [];
+          for (var i = 1; i <= 1000; i++) cands.push(i);
+          return {
+            secret: Math.floor(Math.random() * 1000) + 1,
+            candidates: cands,
+            history: [],      // {genre, sub, text, answer, before, after, points, trump}
+            score: 0,         // narrowing points only; bonus added at the end
+            trumpUsed: false,
+            guessesLeft: 3,
+            finalMode: null,
+            counted: false,
+            asked: {},        // keys + texts of questions already asked (never offered twice)
+            choices: []
+          };
+        }
+
+        /* ---------- helpers ---------- */
+        function countYes(cands, fn) {
+          var n = 0;
+          for (var i = 0; i < cands.length; i++) if (fn(cands[i])) n++;
+          return n;
+        }
+        function digitOf(n, place) { return Math.floor(n / place) % 10; }
+        function digitSum(n) {
+          return (n % 10) + (Math.floor(n / 10) % 10) + (Math.floor(n / 100) % 10) + Math.floor(n / 1000);
+        }
+        function shuffle(a) {
+          for (var i = a.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var t = a[i]; a[i] = a[j]; a[j] = t;
+          }
+          return a;
+        }
+        function questionCount() {
+          var n = 0;
+          for (var i = 0; i < state.history.length; i++) if (state.history[i].genre !== "guess") n++;
+          return n;
+        }
+        function isValidSplit(q, cands) {
+          q.yesCount = countYes(cands, q.fn);
+          q.noCount = cands.length - q.yesCount;
+          return q.yesCount > 0 && q.noCount > 0;
+        }
+
+        /* ---------- question makers ---------- */
+        function mkQ(genre, sub, text, fn, tier, key) {
+          return { genre: genre, sub: sub || "", text: text, fn: fn, tier: tier, key: key || (genre + "|" + text) };
+        }
+        function isPrimeNum(n) {
+          if (n < 2) return false;
+          for (var i = 2; i * i <= n; i++) if (n % i === 0) return false;
+          return true;
+        }
+
+        // Builds the pool of askable questions for the current candidates.
+        // tier 1 = broad (序盤のアバウトな質問), tier 2 = medium, tier 3 = sharp (終盤の攻めた質問).
+        function buildPool(cands) {
+          var total = cands.length;
+          var pool = [];
+          function add(q) {
+            var y = countYes(cands, q.fn);
+            if (y <= 0 || y >= total) return;
+            var f = y / total;
+            if (q.tier === 1 && (f < 0.15 || f > 0.85)) return;
+            if (q.tier === 2 && (f < 0.06 || f > 0.94)) return;
+            q.yesCount = y;
+            q.noCount = total - y;
+            pool.push(q);
+          }
+          var i;
+
+          /* --- range: ○以上 / ○以下 / 区間 / 桁数 --- */
+          var fracs = [0.5, 0.4, 0.6, 0.3, 0.7, 0.25, 0.75];
+          for (i = 0; i < fracs.length; i++) {
+            (function (frac) {
+              var idx = Math.min(total - 1, Math.max(1, Math.floor(total * frac)));
+              var tv = cands[idx];
+              var tier = frac === 0.5 ? 1 : 2;
+              add(mkQ("range", "", "その数字は " + tv + " 以上ですか？",
+                function (n) { return n >= tv; }, tier, "range|split|" + tv));
+              add(mkQ("range", "", "その数字は " + (tv - 1) + " 以下ですか？",
+                function (n) { return n <= tv - 1; }, tier, "range|split|" + tv));
+            })(fracs[i]);
+          }
+          var ia = cands[Math.floor(total * 0.3)], ib = cands[Math.floor(total * 0.7)];
+          if (ia < ib) add(mkQ("range", "区間", "その数字は " + ia + " 以上 " + ib + " 以下ですか？",
+            function (n) { return n >= ia && n <= ib; }, 2, "range|int|" + ia + "-" + ib));
+          var ja = cands[Math.floor(total * 0.4)], jb = cands[Math.floor(total * 0.6)];
+          if (ja < jb) add(mkQ("range", "区間", "その数字は " + ja + " 以上 " + jb + " 以下ですか？",
+            function (n) { return n >= ja && n <= jb; }, 3, "range|int|" + ja + "-" + jb));
+          add(mkQ("range", "", "その数字は3桁ですか？",
+            function (n) { return n >= 100; }, 1, "range|digits3"));
+          add(mkQ("range", "", "その数字は100未満ですか？",
+            function (n) { return n < 100; }, 2, "range|digits3"));
+
+          /* --- division: 偶数奇数 / 素数（小さい順） / 合成数 / 余り / 素数判定 --- */
+          add(mkQ("div", "素数2", "その数字は奇数ですか？",
+            function (n) { return n % 2 === 1; }, 1, "div|par"));
+          add(mkQ("div", "素数2", "その数字は偶数ですか？",
+            function (n) { return n % 2 === 0; }, 1, "div|par"));
+          var PRIMES = [3, 5, 7, 11, 13, 17, 19, 23, 29];
+          var primeAdded = 0;
+          for (i = 0; i < PRIMES.length && primeAdded < 2; i++) {
+            (function (p) {
+              if (state.asked["div|p" + p]) return;
+              var tier = p <= 5 ? 1 : (p <= 13 ? 2 : 3);
+              add(mkQ("div", "素数" + p, "その数字は " + p + " で割り切れますか？",
+                function (n) { return n % p === 0; }, tier, "div|p" + p));
+              primeAdded++;
+            })(PRIMES[i]);
+          }
+          var comps = shuffle([4, 6, 9, 10, 8, 12, 15, 20, 25]).slice(0, 4);
+          for (i = 0; i < comps.length; i++) {
+            (function (dd) {
+              add(mkQ("div", "合成数" + dd, "その数字は " + dd + " で割り切れますか？",
+                function (n) { return n % dd === 0; }, dd <= 10 ? 2 : 3, "div|c" + dd));
+            })(comps[i]);
+          }
+          var remDivs = shuffle([3, 4, 5, 6, 7, 8, 9]);
+          for (i = 0; i < 2 && i < remDivs.length; i++) {
+            (function (dd) {
+              var r = 1 + Math.floor(Math.random() * (dd - 1));
+              add(mkQ("div", "余り", "その数字を " + dd + " で割ると、余りは " + r + " ですか？",
+                function (n) { return n % dd === r; }, 3, "div|rem|" + dd + "|" + r));
+            })(remDivs[i]);
+          }
+          add(mkQ("div", "素数判定", "その数字は素数ですか？", isPrimeNum, 3, "div|isprime"));
+
+          /* --- digits: 桁ごとの大小・偶数奇数・一点狙い・桁くらべ・含む数字・ゾロ目 --- */
+          var places = [
+            { place: 1, label: "一の位" },
+            { place: 10, label: "十の位" },
+            { place: 100, label: "百の位" }
+          ];
+          for (i = 0; i < places.length; i++) {
+            (function (inf) {
+              add(mkQ("digit", inf.label, "その数字の" + inf.label + "は 5 以上ですか？",
+                function (n) { return digitOf(n, inf.place) >= 5; }, 1, "digit|ge5|" + inf.place));
+              add(mkQ("digit", inf.label, "その数字の" + inf.label + "は偶数ですか？",
+                function (n) { return digitOf(n, inf.place) % 2 === 0; }, 2, "digit|even|" + inf.place));
+              add(mkQ("digit", inf.label, "その数字の" + inf.label + "は 3 以上ですか？",
+                function (n) { return digitOf(n, inf.place) >= 3; }, 2, "digit|ge3|" + inf.place));
+              add(mkQ("digit", inf.label, "その数字の" + inf.label + "は 2 以下ですか？",
+                function (n) { return digitOf(n, inf.place) <= 2; }, 2, "digit|le2|" + inf.place));
+              var dv = digitOf(cands[Math.floor(Math.random() * total)], inf.place);
+              add(mkQ("digit", inf.label, "その数字の" + inf.label + "は " + dv + " ですか？",
+                function (n) { return digitOf(n, inf.place) === dv; }, 3, "digit|eq|" + inf.place + "|" + dv));
+            })(places[i]);
+          }
+          add(mkQ("digit", "桁くらべ", "その数字は、十の位が一の位より大きいですか？",
+            function (n) { return digitOf(n, 10) > digitOf(n, 1); }, 2, "digit|cmp|tens>ones"));
+          add(mkQ("digit", "桁くらべ", "その数字は、百の位が十の位より大きいですか？",
+            function (n) { return digitOf(n, 100) > digitOf(n, 10); }, 2, "digit|cmp|hund>tens"));
+          add(mkQ("digit", "桁くらべ", "その数字は、一の位と十の位が同じ数字ですか？",
+            function (n) { return digitOf(n, 1) === digitOf(n, 10); }, 3, "digit|cmp|ones=tens"));
+          var pd = Math.floor(Math.random() * 10);
+          add(mkQ("digit", "含む数字", "その数字に " + pd + " は含まれますか？",
+            function (n) { return String(n).indexOf(String(pd)) >= 0; }, 2, "digit|has|" + pd));
+          add(mkQ("digit", "ゾロ目", "その数字はゾロ目（3桁とも同じ数字）ですか？",
+            function (n) { return n >= 100 && digitOf(n, 1) === digitOf(n, 10) && digitOf(n, 10) === digitOf(n, 100); }, 3, "digit|zoro"));
+
+          /* --- digit sum: 閾値・偶数奇数・割り算・一点狙い（＝8など） --- */
+          add(mkQ("sum", "", "その数字の各位の和は 13 以上ですか？",
+            function (n) { return digitSum(n) >= 13; }, 1, "sum|ge13"));
+          add(mkQ("sum", "", "その数字の各位の和は偶数ですか？",
+            function (n) { return digitSum(n) % 2 === 0; }, 1, "sum|even"));
+          add(mkQ("sum", "", "その数字の各位の和は 10 以下ですか？",
+            function (n) { return digitSum(n) <= 10; }, 2, "sum|le10"));
+          add(mkQ("sum", "", "その数字の各位の和は 15 以上ですか？",
+            function (n) { return digitSum(n) >= 15; }, 2, "sum|ge15"));
+          add(mkQ("sum", "", "その数字の各位の和は 8 以下ですか？",
+            function (n) { return digitSum(n) <= 8; }, 2, "sum|le8"));
+          add(mkQ("sum", "", "その数字の各位の和は 3 で割り切れますか？",
+            function (n) { return digitSum(n) % 3 === 0; }, 2, "sum|div3"));
+          add(mkQ("sum", "", "その数字の各位の和は 9 で割り切れますか？",
+            function (n) { return digitSum(n) % 9 === 0; }, 3, "sum|div9"));
+          var sv = digitSum(cands[Math.floor(Math.random() * total)]);
+          add(mkQ("sum", "ピンポイント", "その数字の各位の和は " + sv + " ですか？",
+            function (n) { return digitSum(n) === sv; }, 3, "sum|eq|" + sv));
+          var sv2 = digitSum(cands[Math.floor(Math.random() * total)]);
+          if (sv2 !== sv) add(mkQ("sum", "ピンポイント", "その数字の各位の和は " + sv2 + " ですか？",
+            function (n) { return digitSum(n) === sv2; }, 3, "sum|eq|" + sv2));
+
+          return pool;
+        }
+
+        // Game phase: early = broad questions, late = sharp questions.
+        function currentPhase() {
+          var q = questionCount();
+          var c = state.candidates.length;
+          if (c <= 60 || q >= 6) return 3;
+          if (c <= 250 || q >= 3) return 2;
+          return 1;
+        }
+
+        function generateChoices() {
+          var cands = state.candidates;
+          var raw = buildPool(cands);
+          var pool = [];
+          for (var i = 0; i < raw.length; i++) {
+            if (state.asked[raw[i].key] || state.asked[raw[i].text]) continue;
+            pool.push(raw[i]);
+          }
+          // Early game: mostly broad questions. Late game: sharp ones move in.
+          var phase = currentPhase();
+          var plan = phase === 1 ? [1, 1, 2] : (phase === 2 ? [1, 2, 3] : [2, 3, 3]);
+          var picked = [], usedGenre = {}, usedKey = {};
+          function take(q) { picked.push(q); usedGenre[q.genre] = true; usedKey[q.key] = true; }
+          for (var s = 0; s < plan.length; s++) {
+            var prefs = [plan[s], 1, 2, 3];
+            var chosen = null;
+            for (var pi = 0; pi < prefs.length && !chosen; pi++) {
+              var subset = [];
+              for (var j = 0; j < pool.length; j++) {
+                var q = pool[j];
+                if (q.tier === prefs[pi] && !usedGenre[q.genre] && !usedKey[q.key] && picked.indexOf(q) < 0) subset.push(q);
+              }
+              if (subset.length) chosen = subset[Math.floor(Math.random() * subset.length)];
+            }
+            if (!chosen) {
+              var rest = [];
+              for (var k = 0; k < pool.length; k++) {
+                if (picked.indexOf(pool[k]) < 0 && !usedKey[pool[k].key]) rest.push(pool[k]);
+              }
+              if (rest.length) chosen = rest[Math.floor(Math.random() * rest.length)];
+            }
+            if (chosen) take(chosen);
+          }
+          // Fallback: plain range splits keep endgames moving.
+          var fracs = [0.5, 0.25, 0.75, 0.4, 0.6];
+          var fi = 0;
+          while (picked.length < 3 && fi < fracs.length) {
+            var frac = fracs[fi++];
+            var idx = Math.min(cands.length - 1, Math.max(1, Math.floor(cands.length * frac)));
+            var tv = cands[idx];
+            var v = mkQ("range", "", "その数字は " + tv + " 以上ですか？",
+              (function (tt) { return function (n) { return n >= tt; }; })(tv), 2, "range|split|" + tv);
+            if (state.asked[v.key] || state.asked[v.text] || usedKey[v.key]) continue;
+            if (isValidSplit(v, cands)) take(v);
+          }
+          return shuffle(picked);
+        }
+
+        /* ---------- trump builder ---------- */
+        var TARGET_LABEL = { num: "その数字", ones: "その数字の一の位", tens: "その数字の十の位", hundreds: "その数字の百の位", sum: "その数字の各位の和" };
+        function targetValue(n, target) {
+          if (target === "ones") return n % 10;
+          if (target === "tens") return Math.floor(n / 10) % 10;
+          if (target === "hundreds") return Math.floor(n / 100) % 10;
+          if (target === "sum") return digitSum(n);
+          return n;
+        }
+        function buildTrumpQuestion() {
+          var target = $("t-target").value;
+          var cond = $("t-cond").value;
+          var num = parseInt($("t-num").value, 10);
+          var label = TARGET_LABEL[target];
+          var text, fn;
+          if (cond === "even") {
+            text = label + "は偶数ですか？";
+            fn = function (n) { return targetValue(n, target) % 2 === 0; };
+          } else if (cond === "odd") {
+            text = label + "は奇数ですか？";
+            fn = function (n) { return targetValue(n, target) % 2 === 1; };
+          } else {
+            if (isNaN(num)) return null;
+            if (cond === "div") {
+              if (num < 2) return null;
+              text = label + "は " + num + " で割り切れますか？";
+              fn = function (n) { return targetValue(n, target) % num === 0; };
+            } else if (cond === "ge") {
+              text = label + "は " + num + " 以上ですか？";
+              fn = function (n) { return targetValue(n, target) >= num; };
+            } else if (cond === "le") {
+              text = label + "は " + num + " 以下ですか？";
+              fn = function (n) { return targetValue(n, target) <= num; };
+            } else { // eq
+              text = label + "は " + num + " ですか？";
+              fn = function (n) { return targetValue(n, target) === num; };
+            }
+          }
+          return { genre: "trump", sub: "自作質問", text: text, fn: fn,
+                   key: "custom|" + target + "|" + cond + "|" + (isNaN(num) ? "" : num) };
+        }
+
+        /* ---------- rendering ---------- */
+        var $ = function (id) { return document.getElementById(id); };
+
+        function show(screen) {
+          $("screen-start").classList.toggle("hidden", screen !== "start");
+          $("screen-game").classList.toggle("hidden", screen !== "game");
+          $("screen-result").classList.toggle("hidden", screen !== "result");
+          window.scrollTo(0, 0);
+        }
+
+        function splitHTML(q, total) {
+          var yp = Math.round(q.yesCount / total * 1000) / 10;
+          var np = Math.round(q.noCount / total * 1000) / 10;
+          return '<p class="split-caption">この質問の絞り込み（答える前の候補で計算）</p>' +
+            '<span class="splitbar" style="display:flex">' +
+            '<span class="seg-yes" style="width:' + Math.max(8, yp) + '%">はい → ' + q.yesCount + '個</span>' +
+            '<span class="seg-no" style="width:' + Math.max(8, np) + '%">いいえ → ' + q.noCount + '個</span>' +
+            '</span>' +
+            '<span class="split-legend" style="display:flex"><span>「はい」なら ' + yp + '% に減少</span><span>「いいえ」なら ' + np + '% が残る</span></span>';
+        }
+
+        function renderGame(flashHTML) {
+          renderCareer();
+          var qUsed = questionCount();
+          var qNo = qUsed + 1;
+          $("stat-q").textContent = Math.min(qNo, MAX_Q);
+          $("stat-cand").textContent = state.candidates.length;
+          $("stat-score").textContent = state.score;
+
+          var dots = "";
+          for (var i = 0; i < MAX_Q; i++) {
+            var cls = i < qUsed ? "done" : (i === qUsed ? "now" : "");
+            dots += '<span class="' + cls + '"></span>';
+          }
+          $("qdots").innerHTML = dots;
+
+          var w = Math.max(2, Math.round(Math.log(Math.max(1, state.candidates.length)) / Math.log(1000) * 100));
+          $("shrink-fill").style.width = w + "%";
+          $("shrink-pct").textContent = state.candidates.length + " / 1000 個";
+
+          var flash = $("flash");
+          if (flashHTML) { flash.innerHTML = flashHTML; flash.classList.remove("hidden"); }
+          else flash.classList.add("hidden");
+
+          // trump banner
+          var banner = $("trump-banner");
+          if (state.trumpUsed) {
+            banner.classList.add("used");
+            $("trump-text").innerHTML = "<strong>切り札は使用済み</strong>：自作質問はもう使えません。";
+            $("btn-open-trump").disabled = true;
+          } else {
+            banner.classList.remove("used");
+            $("trump-text").innerHTML = "<strong>切り札あり</strong>：自作質問をあと1回作れます。ここぞという場面で。";
+            $("btn-open-trump").disabled = false;
+          }
+
+          // answer-rights display
+          $("guess-left").textContent = state.guessesLeft;
+          var gd = "";
+          for (var gi = 0; gi < 3; gi++) gd += gi < state.guessesLeft ? "●" : "○";
+          $("guess-dots").textContent = gd;
+
+          $("turn-title").textContent = "質問 " + qNo + " ― どれで聞く？";
+
+          var total = state.candidates.length;
+          var html = "";
+          for (var c = 0; c < state.choices.length; c++) {
+            var q = state.choices[c];
+            html += '<button class="choice-card" type="button" data-choice="' + c + '">' +
+              '<span class="badge g-' + q.genre + '">' + GENRE_LABEL[q.genre] + (q.sub ? " ・ " + q.sub : "") + "</span>" +
+              '<span class="c-text">' + q.text + "</span>" +
+              splitHTML(q, total) +
+              "</button>";
+          }
+          $("choice-list").innerHTML = html;
+
+          renderCandidates();
+          renderHistory($("history-list"), $("history-panel"));
+        }
+
+        function renderCandidates() {
+          var panel = $("cand-panel");
+          var cands = state.candidates;
+          if (cands.length > 40) { panel.classList.add("hidden"); return; }
+          panel.classList.remove("hidden");
+          var html = "";
+          for (var i = 0; i < cands.length; i++) html += '<button class="n" type="button" data-fill="' + cands[i] + '">' + cands[i] + "</button>";
+          $("cand-grid").innerHTML = html;
+        }
+
+        function historyHTML() {
+          var labels = [], qn = 0;
+          for (var j = 0; j < state.history.length; j++) {
+            if (state.history[j].genre === "guess") labels[j] = "回答";
+            else { qn++; labels[j] = "Q" + qn; }
+          }
+          var html = "";
+          for (var i = state.history.length - 1; i >= 0; i--) {
+            var h = state.history[i];
+            html += "<li>" +
+              '<span class="h-tag g-' + h.genre + '">' + GENRE_LABEL[h.genre] + (h.sub ? "・" + h.sub : "") + "</span>" +
+              "<span>" + labels[i] + " " + escapeHTML(h.text) + "</span>" +
+              '<span class="h-ans">→ ' + (h.genre === "guess" ? (h.answer ? "正解" : "不正解") : (h.answer ? "はい" : "いいえ")) + "</span>" +
+              '<span class="h-pts">+' + h.points + "点</span>" +
+              '<span class="h-count">' + h.before + " → " + h.after + "個</span>" +
+              "</li>";
+          }
+          return html;
+        }
+        function renderHistory(listEl, panelEl) {
+          if (state.history.length === 0) { panelEl.classList.add("hidden"); return; }
+          panelEl.classList.remove("hidden");
+          listEl.innerHTML = historyHTML();
+        }
+        function escapeHTML(s) {
+          return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        /* ---------- game flow ---------- */
+        function askQuestion(q) {
+          var before = state.candidates.length;
+          var answer = q.fn(state.secret);
+          state.candidates = state.candidates.filter(function (n) { return q.fn(n) === answer; });
+          var after = state.candidates.length;
+          var points = Math.round(Math.log(before / after) / Math.log(2) * 100);
+          state.score += points;
+          state.asked[q.key || (q.genre + "|" + q.text)] = true;
+          state.asked[q.text] = true;
+          if (q.genre === "trump") state.trumpUsed = true;
+          state.history.push({
+            genre: q.genre, sub: q.sub || "", text: q.text,
+            answer: answer, before: before, after: after, points: points
+          });
+
+          var flash = "コンピューターの答え：<span class=\"f-ans\">" + (answer ? "はい" : "いいえ") + "</span>" +
+            " ― 候補は " + before + " → " + after + " 個に。<span class=\"f-pts\">+" + points + "点</span>";
+
+          if (after === 1) { showFinalGuess("narrowed", null); return; }
+          if (questionCount() >= MAX_Q) { showFinalGuess("timeup", null); return; }
+          state.choices = generateChoices();
+          closeTrump();
+          renderGame(flash);
+        }
+
+        function nextTurnSetup() {
+          state.choices = generateChoices();
+        }
+
+        function startGame() {
+          state = freshState();
+          nextTurnSetup();
+          closeTrump();
+          show("game");
+          renderGame(null);
+        }
+
+        /* ---------- trump UI ---------- */
+        function openTrump() {
+          if (state.trumpUsed) return;
+          $("choice-panel").classList.add("hidden");
+          $("trump-banner").classList.add("hidden");
+          $("guess-panel").classList.add("hidden");
+          $("trump-panel").classList.remove("hidden");
+          updateTrumpPreview();
+        }
+        function closeTrump() {
+          $("trump-panel").classList.add("hidden");
+          $("choice-panel").classList.remove("hidden");
+          $("trump-banner").classList.remove("hidden");
+          $("guess-panel").classList.remove("hidden");
+        }
+        function updateTrumpPreview() {
+          var cond = $("t-cond").value;
+          $("t-num-wrap").classList.toggle("hidden", cond === "even" || cond === "odd");
+          var q = buildTrumpQuestion();
+          var warn = $("t-warn");
+          var fire = $("btn-trump-fire");
+          if (!q) {
+            $("t-preview-q").textContent = "数値を入れてください（割り切れる、は2以上）";
+            warn.classList.add("hidden");
+            fire.disabled = true;
+            return;
+          }
+          $("t-preview-q").textContent = q.text;
+          var total = state.candidates.length;
+          q.yesCount = countYes(state.candidates, q.fn);
+          q.noCount = total - q.yesCount;
+          var yp = Math.round(q.yesCount / total * 1000) / 10;
+          var np = Math.round(q.noCount / total * 1000) / 10;
+          $("t-seg-yes").style.width = Math.max(8, yp) + "%";
+          $("t-seg-no").style.width = Math.max(8, np) + "%";
+          $("t-seg-yes").textContent = "はい → " + q.yesCount + "個";
+          $("t-seg-no").textContent = "いいえ → " + q.noCount + "個";
+          $("t-legend-yes").textContent = "「はい」なら " + yp + "% に減少";
+          $("t-legend-no").textContent = "「いいえ」なら " + np + "% が残る";
+          if (q.yesCount === 0 || q.noCount === 0) {
+            warn.textContent = "この質問では候補がまったく絞れません。条件や数値を変えてください。";
+            warn.classList.remove("hidden");
+            fire.disabled = true;
+          } else {
+            warn.classList.add("hidden");
+            fire.disabled = false;
+          }
+        }
+
+        /* ---------- results ---------- */
+        function scoreBoxHTML(bonusLabel, bonus, total) {
+          return '<div class="score-box">' +
+            '<div class="sb-row"><span>絞り点（質問で稼いだ分）</span><span>' + state.score + " 点</span></div>" +
+            '<div class="sb-row"><span>' + bonusLabel + '</span><span>' + bonus + " 点</span></div>" +
+            '<div class="sb-row total"><span>最終スコア</span><span class="sb-val">' + total + " 点</span></div>" +
+            "</div>";
+        }
+        function bindAgain() {
+          var again = $("btn-again");
+          if (again) again.addEventListener("click", startGame);
+          var back = $("btn-back-start");
+          if (back) back.addEventListener("click", function () { renderCareer(); show("start"); });
+        }
+        function resultButtonsHTML() {
+          return '<div class="btn-row">' +
+            '<button class="btn btn-primary" id="btn-again" type="button" style="margin-top:0;width:auto;">もう一度遊ぶ</button>' +
+            '<button class="btn btn-ghost" id="btn-back-start" type="button" style="min-height:52px;">タイトルに戻る（ランク確認）</button>' +
+            "</div>";
+        }
+
+        /* ---------- direct answer (回答) ---------- */
+        function answerNumber(n, inFinal) {
+          state.guessesLeft--;
+          if (n === state.secret) {
+            var qUsed = questionCount();
+            var bonus = 500 + (MAX_Q - qUsed) * 300 + state.guessesLeft * 100;
+            state.history.push({
+              genre: "guess", sub: "", text: n + " と回答",
+              answer: true, before: state.candidates.length, after: 1, points: bonus
+            });
+            showWin(bonus);
+            return;
+          }
+          var before = state.candidates.length;
+          state.candidates = state.candidates.filter(function (x) { return x !== n; });
+          state.history.push({
+            genre: "guess", sub: "", text: n + " と回答",
+            answer: false, before: before, after: state.candidates.length, points: 0
+          });
+          if (state.guessesLeft <= 0) { showLose(); return; }
+          if (inFinal) {
+            var mode = state.candidates.length === 1 ? "narrowed" : state.finalMode;
+            showFinalGuess(mode, "外れ！" + n + " ではありません。");
+            return;
+          }
+          if (state.candidates.length === 1) { showFinalGuess("narrowed", null); return; }
+          state.choices = generateChoices();
+          closeTrump();
+          renderGame("回答は <span class=\"f-ans\">外れ</span>：" + n + " ではありませんでした（候補から除外）。回答権は残り " + state.guessesLeft + " 回。");
+        }
+        function submitGuess() {
+          var v = parseInt($("guess-input").value, 10);
+          var warn = $("guess-warn");
+          if (isNaN(v) || v < 1 || v > 1000) {
+            warn.textContent = "1〜1000の数字を入力してください。";
+            warn.classList.remove("hidden");
+            return;
+          }
+          warn.classList.add("hidden");
+          answerNumber(v, false);
+        }
+
+        function showWin(bonus) {
+          var totalScore = state.score + bonus;
+          var settled = settleCareer(totalScore, true);
+          show("result");
+          $("result-history-list").innerHTML = historyHTML();
+          var qUsed = questionCount();
+          $("verdict-panel").innerHTML =
+            '<p class="q-num">＼ 回答的中 ／</p>' +
+            "<h2>正解は…</h2>" +
+            '<div class="big-num">' + state.secret + "</div>" +
+            "<p>コンピューターが決めた数字は <strong>" + state.secret + "</strong>。質問 " + qUsed + " 回、回答権は " + state.guessesLeft + " 回残して当てました。</p>" +
+            scoreBoxHTML("正解ボーナス（500 ＋ 残り質問 " + (MAX_Q - qUsed) + " × 300 ＋ 残り回答権 " + state.guessesLeft + " × 100）", bonus, totalScore) +
+            careerResultHTML(totalScore, settled) +
+            resultButtonsHTML();
+          bindAgain();
+          updateSyncNote();
+        }
+
+        function showLose() {
+          var settled = settleCareer(state.score, false);
+          show("result");
+          $("result-history-list").innerHTML = historyHTML();
+          $("verdict-panel").innerHTML =
+            '<p class="q-num">＼ 回答権を使い切りました ／</p>' +
+            "<h2>敗北です</h2>" +
+            "<p>回答を3回外したため、これ以上回答できず、勝てなくなりました。</p>" +
+            '<div class="big-num">' + state.secret + "</div>" +
+            "<p>正解は <strong>" + state.secret + "</strong> でした。絞り点はそのまま残り、通算にも加算されます。</p>" +
+            scoreBoxHTML("正解ボーナス", 0, state.score) +
+            careerResultHTML(state.score, settled) +
+            resultButtonsHTML();
+          bindAgain();
+          updateSyncNote();
+        }
+
+        function showFinalGuess(mode, note) {
+          state.finalMode = mode;
+          show("result");
+          $("result-history-list").innerHTML = historyHTML();
+          var cands = state.candidates;
+          var chips = "";
+          for (var i = 0; i < cands.length; i++) {
+            chips += '<button class="n" type="button" data-n="' + cands[i] + '">' + cands[i] + "</button>";
+          }
+          var label, head, sub;
+          if (mode === "narrowed") {
+            label = "＼ 絞り込み完了 ― あとは回答 ／";
+            head = "候補が1つに絞れました！";
+            sub = "あとは「回答」で宣言するだけです。下の数字をタップして回答してください。";
+          } else {
+            label = "＼ 10問終了 ― 最後の回答 ／";
+            head = "あと一歩！ " + cands.length + "個まで絞れました";
+            sub = "残った候補から1つタップして回答してください。";
+          }
+          sub += "（回答権 あと " + state.guessesLeft + " 回）";
+          if (note) sub = note + " " + sub;
+          $("verdict-panel").innerHTML =
+            '<p class="q-num">' + label + "</p>" +
+            "<h2>" + head + "</h2>" +
+            "<p>" + sub + "</p>" +
+            '<div class="cand-grid" style="justify-content:center">' + chips + "</div>";
+          var grid = $("verdict-panel").querySelector(".cand-grid");
+          grid.addEventListener("click", function (ev) {
+            var t = ev.target;
+            if (!t || !t.getAttribute("data-n")) return;
+            answerNumber(parseInt(t.getAttribute("data-n"), 10), true);
+          });
+        }
+
+        /* ---------- wire up ---------- */
+        $("btn-start").addEventListener("click", startGame);
+        $("btn-restart").addEventListener("click", startGame);
+        $("btn-guess").addEventListener("click", submitGuess);
+        $("guess-input").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") submitGuess();
+        });
+        $("cand-grid").addEventListener("click", function (ev) {
+          var t = ev.target;
+          if (t && t.getAttribute("data-fill")) {
+            $("guess-input").value = t.getAttribute("data-fill");
+            $("guess-input").focus();
+          }
+        });
+        $("choice-list").addEventListener("click", function (ev) {
+          var el = ev.target;
+          while (el && !(el.getAttribute && el.getAttribute("data-choice"))) el = el.parentNode;
+          if (!el) return;
+          var idx = parseInt(el.getAttribute("data-choice"), 10);
+          var q = state.choices[idx];
+          if (q) askQuestion(q);
+        });
+        $("btn-open-trump").addEventListener("click", openTrump);
+        $("btn-trump-cancel").addEventListener("click", function () {
+          closeTrump();
+          renderGame(null);
+        });
+        $("btn-trump-fire").addEventListener("click", function () {
+          var q = buildTrumpQuestion();
+          if (!q) return;
+          var total = state.candidates.length;
+          var y = countYes(state.candidates, q.fn);
+          if (y === 0 || y === total) return;
+          askQuestion(q);
+        });
+        $("t-target").addEventListener("change", updateTrumpPreview);
+        $("t-cond").addEventListener("change", updateTrumpPreview);
+        $("t-num").addEventListener("input", updateTrumpPreview);
+        $("btn-gh-connect").addEventListener("click", ghConnect);
+        $("gh-token").addEventListener("keydown", function (ev) {
+          if (ev.key === "Enter") ghConnect();
+        });
+        $("btn-gh-sync").addEventListener("click", function () { ghLoad(); });
+        $("btn-gh-disconnect").addEventListener("click", ghDisconnect);
+        $("btn-gh-export").addEventListener("click", ghShowExport);
+        $("btn-gh-copy").addEventListener("click", ghCopyExport);
+        $("btn-gh-import").addEventListener("click", ghImport);
+        renderCareer();
+        ghInit();
+      })();
+    </script>
+  </body>
+</html>
