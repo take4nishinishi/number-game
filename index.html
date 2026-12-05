@@ -333,6 +333,8 @@
       .status-dot.busy { background: var(--gold); }
       .sync-note { font-size: .85rem; font-weight: 700; margin: 10px 0 0; text-align: left; }
       .sync-note.err { color: var(--warn); }
+      .rank-line { font-weight: 800; color: var(--accent); font-size: .95rem; margin: 12px 0 0; font-variant-numeric: tabular-nums; }
+      .verdict .rank-line { text-align: center; }
 
       /* ---------- pseudo IQ ---------- */
       .iq-hero { text-align: center; padding: 4px 0 2px; }
@@ -464,6 +466,7 @@
             <div class="rp-label"><span id="career-next-label">次のランク「ブロンズ」まで</span><span id="career-next-num">あと 3,000 点</span></div>
             <div class="rp-bar"><div class="rp-fill" id="career-progress-fill" style="width:0%"></div></div>
           </div>
+          <p class="rank-line hidden" id="rank-line"></p>
           <details class="rank-details">
             <summary>ランク一覧と保存について（タップで開く）</summary>
             <div class="rank-ladder" id="career-ladder"></div>
@@ -673,7 +676,7 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.9</footer>
+      <footer>数字当てバトル v2.10</footer>
     </main>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -793,6 +796,7 @@
           else if (fbBusy) el.textContent = "オンライン保存中…";
           else if (fb.status === "error" || fb.status === "offline") el.textContent = "オンライン保存に接続できなかったため、この結果はこのページを開いている間だけの記録です。";
           else el.textContent = "この結果はこのページを開いている間だけの記録です。";
+          renderRanking();
         }
 
         /* ---------- Firebase: Step 2 foundation — anonymous auth + save for everyone ----------
@@ -892,11 +896,54 @@
           var pq = pseudoIQ();
           var pub = {
             name: fb.name || "プレイヤー",
+            totalScore: career.total,
+            games: career.games,
+            wins: career.wins,
+            bestScore: career.best,
             pseudoIQ: pq ? pq.iq : 100,
             effGames: career.effGames || 0,
             updatedAt: new Date().toISOString()
           };
           return db.ref("publicProfiles/" + fb.uid).set(pub).then(function () { return true; }).catch(function () { return false; });
+        }
+        /* ---------- shared ranking: aggregate every player's public profile ----------
+           Only players with games > 0 are counted. Rank = (number of players
+           whose total score is strictly higher than mine) + 1, so tied players
+           share the same rank. Shown as "○人中 ○位". When Firebase is not
+           connected, fbRanking stays null and nothing is rendered. */
+        var fbRanking = null;
+        function renderRanking() {
+          var text = "";
+          if (fbRanking) text = "全体ランキング：" + fbRanking.total + "人中 " + fbRanking.rank + "位（通算スコア）";
+          var el = document.getElementById("rank-line");
+          if (el) { el.textContent = text; el.classList.toggle("hidden", !text); }
+          var rel = document.getElementById("result-rank-line");
+          if (rel) { rel.textContent = text; rel.classList.toggle("hidden", !text); }
+        }
+        function fbFetchRanking() {
+          if (!fb.uid) return;
+          var db = fbDb();
+          if (!db) return;
+          db.ref("publicProfiles").once("value").then(function (snap) {
+            var val = snap.val() || {};
+            var total = 0, higher = 0, seenSelf = false;
+            var keys = Object.keys(val);
+            for (var i = 0; i < keys.length; i++) {
+              var p = val[keys[i]] || {};
+              if (!((Number(p.games) || 0) > 0)) continue;
+              var ts = Number(p.totalScore) || 0;
+              if (keys[i] === fb.uid) { seenSelf = true; ts = career.total; }
+              total++;
+              if (ts > career.total) higher++;
+            }
+            if (!seenSelf && career.games > 0) total++;
+            fbRanking = (career.games > 0 && total > 0) ? { rank: higher + 1, total: total } : null;
+            renderRanking();
+          }).catch(function () {
+            // Ranking is best-effort: on failure keep whatever was last
+            // known (or stay hidden) and never block the game.
+            renderRanking();
+          });
         }
         function fbSaveCareer() {
           if (!fb.uid || fb.saving) return;
@@ -915,7 +962,7 @@
             fb.status = "synced";
             renderFbStatus();
             updateSyncNote();
-            fbUpdatePublicProfile();
+            fbUpdatePublicProfile().then(function () { fbFetchRanking(); });
           }).catch(function (e) {
             fb.saving = false;
             fb.status = "error";
@@ -979,7 +1026,7 @@
             // First visit (no profile yet) or a merge that beat the remote:
             // write the unified record back so Firebase becomes the standard store.
             if (!remoteName || needPush || !val.career) fbSaveCareer();
-            else fbUpdatePublicProfile();
+            else fbUpdatePublicProfile().then(function () { fbFetchRanking(); });
           }).catch(function (e) {
             fb.status = "error";
             fb.lastError = e && e.message ? e.message : "読み込みに失敗しました";
@@ -1153,6 +1200,7 @@
             html += '<div class="sb-row"><span>最高ランク到達中</span><span>グランドマスター</span></div>';
           }
           html += "</div>";
+          html += '<p class="rank-line hidden" id="result-rank-line"></p>';
           html += '<p class="sync-note" id="sync-note"></p>';
           return html;
         }
