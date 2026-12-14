@@ -728,7 +728,7 @@
         </details>
       </section>
 
-      <footer>数字当てバトル v2.11</footer>
+      <footer>数字当てバトル v2.12</footer>
     </main>
 
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -956,7 +956,7 @@
             effGames: career.effGames || 0,
             updatedAt: new Date().toISOString()
           };
-          return db.ref("publicProfiles/" + fb.uid).set(pub).then(function () { return true; }).catch(function () { return false; });
+          return db.ref("publicProfiles/" + fb.uid).update(pub).then(function () { return true; }).catch(function () { return false; });
         }
         /* ---------- shared ranking: aggregate every player's public profile ----------
            Only players with games > 0 are counted. Rank = (number of players
